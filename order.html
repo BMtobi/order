@@ -1,539 +1,3099 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-TW" data-theme="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>叫貨小幫手 (多廠商版)</title>
-    <!-- 引入 SortableJS 處理拖曳排序 -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="color-scheme" content="dark light">
+    <title>叫貨小幫手</title>
     <style>
-        /* 深色模式基底 */
-        body { 
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
-            background: #000000; 
-            margin: 0; 
-            padding: 20px; 
-            color: #ffffff; 
-        }
-        
-        h2 { 
-            text-align: center; 
-            margin-top: 5px;
-            margin-bottom: 15px; 
-            font-size: 1.2rem; 
-            color: #8e8e93; 
+        /* =========================================================
+           Design System Tokens (Dark High-Contrast Default)
+           ========================================================= */
+        :root,
+        [data-theme="dark"] {
+            --bg: #000000;
+            --bg-elevated: #111113;
+            --surface: #18181b;
+            --surface-2: #242429;
+            --surface-3: #303036;
+            --surface-hover: #3a3a42;
+            --border: rgba(255, 255, 255, 0.09);
+            --border-strong: rgba(255, 255, 255, 0.18);
+
+            --text: #f5f5f7;
+            --text-secondary: #a1a1aa;
+            --text-muted: #94949c;
+
+            --item-name: #ffd60a;
+            --qty-active: #32d74b;
+            --qty-active-bg: #061709;
+            --qty-active-glow: rgba(50, 215, 75, 0.22);
+            --qty-inactive: #8e8e93;
+            --qty-inactive-bg: #0b0b0d;
+
+            --accent: #0a84ff;
+            --accent-hover: #3399ff;
+            --accent-text: #ffffff;
+            --accent-soft: rgba(10, 132, 255, 0.15);
+
+            --danger: #ff453a;
+            --danger-soft: rgba(255, 69, 58, 0.14);
+            --warning: #ff9f0a;
+            --warning-text: #000000;
+            --warning-soft: rgba(255, 159, 10, 0.16);
+            --success: #30d158;
+            --success-soft: rgba(48, 209, 88, 0.16);
+
+            --bar-bg: rgba(18, 18, 20, 0.88);
+            --overlay-bg: rgba(0, 0, 0, 0.72);
+            --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.55);
+            --shadow-drag: 0 16px 40px rgba(0, 0, 0, 0.7), 0 0 0 1px var(--accent);
+            --toast-bg: #27272a;
+            --toast-text: #ffffff;
         }
 
-        /* --- 廠商切換區塊 --- */
-        .vendor-header {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 20px;
-            align-items: center;
+        [data-theme="light"] {
+            --bg: #f2f2f7;
+            --bg-elevated: #ffffff;
+            --surface: #ffffff;
+            --surface-2: #f4f4f6;
+            --surface-3: #e5e5ea;
+            --surface-hover: #d8d8df;
+            --border: rgba(0, 0, 0, 0.08);
+            --border-strong: rgba(0, 0, 0, 0.16);
+
+            --text: #111113;
+            --text-secondary: #52525b;
+            --text-muted: #71717a;
+
+            --item-name: #9a5b00;
+            --qty-active: #15803d;
+            --qty-active-bg: #ecfdf3;
+            --qty-active-glow: rgba(21, 128, 61, 0.18);
+            --qty-inactive: #71717a;
+            --qty-inactive-bg: #f4f4f6;
+
+            --accent: #0066cc;
+            --accent-hover: #0052a3;
+            --accent-text: #ffffff;
+            --accent-soft: rgba(0, 102, 204, 0.1);
+
+            --danger: #dc2626;
+            --danger-soft: rgba(220, 38, 38, 0.1);
+            --warning: #b45309;
+            --warning-text: #ffffff;
+            --warning-soft: rgba(180, 83, 9, 0.12);
+            --success: #15803d;
+            --success-soft: rgba(21, 128, 61, 0.12);
+
+            --bar-bg: rgba(255, 255, 255, 0.9);
+            --overlay-bg: rgba(0, 0, 0, 0.42);
+            --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.18);
+            --shadow-drag: 0 16px 36px rgba(0, 0, 0, 0.2), 0 0 0 1.5px var(--accent);
+            --toast-bg: #18181b;
+            --toast-text: #ffffff;
         }
-        .vendor-header select {
-            flex: 1;
-            background: #1c1c1e;
-            color: #FFD60A;
-            border: 1px solid #3a3a3c;
-            padding: 10px;
-            border-radius: 8px;
-            font-size: 1.1rem;
-            font-weight: bold;
-            outline: none;
-            -webkit-appearance: none;
+
+        /* =========================================================
+           Base Reset & Layout
+           ========================================================= */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
         }
-        .btn-vendor {
-            background: #2c2c2e;
-            color: #fff;
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", Roboto, sans-serif;
+            line-height: 1.4;
+            overflow-x: hidden;
+            min-height: 100dvh;
+        }
+
+        button, input, select, textarea {
+            font-family: inherit;
+            font-size: inherit;
+            color: inherit;
+        }
+
+        button {
+            cursor: pointer;
             border: none;
-            border-radius: 8px;
-            padding: 10px 12px;
+            background: none;
+            padding: 0;
+            user-select: none;
+        }
+
+        button:disabled,
+        input:disabled,
+        select:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        button:focus-visible,
+        input:focus-visible,
+        select:focus-visible,
+        textarea:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        .app-shell {
+            max-width: 720px;
+            margin: 0 auto;
+            padding: max(12px, env(safe-area-inset-top)) 12px 0;
+        }
+
+        /* =========================================================
+           Header
+           ========================================================= */
+        .app-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .brand-mark {
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            display: grid;
+            place-items: center;
+            color: var(--item-name);
+            flex-shrink: 0;
+        }
+
+        .brand h1 {
+            margin: 0;
+            font-size: 1.12rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .icon-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 11px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+            flex-shrink: 0;
+        }
+
+        .icon-btn:hover:not(:disabled) {
+            background: var(--surface-2);
+            color: var(--text);
+        }
+
+        .icon-btn:active:not(:disabled) {
+            transform: scale(0.96);
+        }
+
+        .icon-btn.is-active {
+            background: var(--warning-soft);
+            border-color: var(--warning);
+            color: var(--warning);
+        }
+
+        .icon-btn.danger {
+            color: var(--danger);
+        }
+
+        .icon-btn.danger:hover:not(:disabled) {
+            background: var(--danger-soft);
+            border-color: rgba(255, 69, 58, 0.3);
+            color: var(--danger);
+        }
+
+        .icon-btn svg {
+            width: 20px;
+            height: 20px;
+            display: block;
+        }
+
+        /* =========================================================
+           Lock Banner
+           ========================================================= */
+        .lock-banner {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: var(--warning-soft);
+            border: 1px solid var(--warning);
+            color: var(--warning);
+            border-radius: 12px;
+            padding: 8px 12px;
+            margin-bottom: 12px;
             font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        body.is-locked .lock-banner {
+            display: flex;
+        }
+
+        .lock-banner-text {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .lock-banner-btn {
+            min-height: 44px;
+            padding: 0 14px;
+            border-radius: 8px;
+            background: var(--warning);
+            color: var(--warning-text);
+            font-size: 0.85rem;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        /* =========================================================
+           Vendor Bar
+           ========================================================= */
+        .vendor-bar {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .vendor-select-wrap {
+            position: relative;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .vendor-select {
+            width: 100%;
+            height: 44px;
+            padding: 0 36px 0 14px;
+            border-radius: 11px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--item-name);
+            font-size: 1rem;
+            font-weight: 700;
+            appearance: none;
+            -webkit-appearance: none;
+            outline: none;
+            text-overflow: ellipsis;
             cursor: pointer;
         }
-        .btn-vendor.del { color: #ff453a; }
-        
-        /* 卡片樣式 */
-        .card { 
-            background: #1c1c1e; 
-            border-radius: 12px; 
-            padding: 15px; 
-            margin-bottom: 12px; 
-            border: 1px solid #2c2c2e;
-            display: flex; 
-            flex-direction: column; 
-            gap: 12px; 
+
+        .vendor-select-chevron {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+            pointer-events: none;
+            width: 16px;
+            height: 16px;
         }
-        .card.sortable-ghost { opacity: 0.4; background: #2c2c2e; }
-        
-        /* 第一行：名稱與拖曳手把 */
-        .row-top { display: flex; justify-content: space-between; align-items: center; }
-        .row-item { flex: 1; }
-        .row-item input { 
-            width: 100%; border: none; font-size: 1.3rem; font-weight: 700; 
-            color: #FFD60A; outline: none; background: transparent; 
+
+        /* =========================================================
+           Live Summary Strip
+           ========================================================= */
+        .summary-strip {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 12px;
         }
-        .row-item input::placeholder { color: #555; }
+
+        .summary-tile {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .summary-label {
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .summary-value {
+            font-size: 1.15rem;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            color: var(--text);
+            white-space: nowrap;
+        }
+
+        .summary-value.highlight {
+            color: var(--qty-active);
+        }
+
+        .summary-unit {
+            font-size: 0.78rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            margin-left: 2px;
+        }
+
+        /* =========================================================
+           Search, Filter Pills & View Switcher
+           ========================================================= */
+        .toolbar {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .search-wrap {
+            position: relative;
+            width: 100%;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 18px;
+            height: 18px;
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+
+        .search-input {
+            width: 100%;
+            height: 44px;
+            padding: 0 44px 0 38px;
+            border-radius: 11px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-size: 0.95rem;
+            outline: none;
+        }
+
+        .search-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .search-clear {
+            position: absolute;
+            right: 0;
+            top: 0;
+            width: 44px;
+            height: 44px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            border-radius: 11px;
+        }
+
+        .search-clear.is-visible {
+            display: inline-flex;
+        }
+
+        .search-clear:hover {
+            color: var(--text);
+        }
+
+        .filter-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .filter-pills {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex: 1;
+            min-width: 0;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        .filter-pills::-webkit-scrollbar {
+            display: none;
+        }
+
+        .pill {
+            min-height: 44px;
+            padding: 0 12px;
+            border-radius: 999px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            white-space: nowrap;
+            transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+            flex-shrink: 0;
+        }
+
+        .pill:hover {
+            background: var(--surface-2);
+            color: var(--text);
+        }
+
+        .pill.is-active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--accent-text);
+        }
+
+        .pill-count {
+            font-size: 0.78rem;
+            font-variant-numeric: tabular-nums;
+            opacity: 0.85;
+            background: rgba(128, 128, 128, 0.2);
+            padding: 1px 6px;
+            border-radius: 999px;
+        }
+
+        .pill.is-active .pill-count {
+            background: rgba(255, 255, 255, 0.24);
+            opacity: 1;
+        }
+
+        .view-toggle {
+            display: inline-flex;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 11px;
+            padding: 2px;
+            gap: 2px;
+            flex-shrink: 0;
+        }
+
+        .view-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 9px;
+            color: var(--text-muted);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .view-btn.is-active {
+            background: var(--surface-2);
+            color: var(--text);
+        }
+
+        .view-btn svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .drag-hint {
+            display: none;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin: -2px 2px 10px;
+        }
+
+        .drag-hint.is-visible {
+            display: block;
+        }
+
+        /* =========================================================
+           Item List — Card View & Compact List View
+           ========================================================= */
+        .item-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            position: relative;
+        }
+
+        .item-list.view-compact {
+            gap: 6px;
+        }
+
+        .empty-state {
+            background: var(--surface);
+            border: 1px dashed var(--border-strong);
+            border-radius: 14px;
+            padding: 36px 20px;
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        .empty-state p {
+            margin: 0 0 12px;
+        }
+
+        .empty-action {
+            min-height: 44px;
+            padding: 0 18px;
+            border-radius: 10px;
+            background: var(--accent-soft);
+            color: var(--accent);
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        /* Item base */
+        .item-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            transition: border-color 0.15s ease, background 0.15s ease, opacity 0.15s ease;
+        }
+
+        .item-card.has-qty {
+            border-color: rgba(50, 215, 75, 0.35);
+        }
+
+        [data-theme="light"] .item-card.has-qty {
+            border-color: rgba(21, 128, 61, 0.38);
+        }
+
+        .item-card.is-dragging-source {
+            opacity: 0.25;
+            border-style: dashed;
+            border-color: var(--accent);
+        }
+
+        .drag-ghost {
+            position: fixed;
+            left: 0;
+            top: 0;
+            z-index: 500;
+            pointer-events: none;
+            box-shadow: var(--shadow-drag);
+            opacity: 0.96;
+            transform-origin: center;
+            margin: 0;
+        }
+
+        .row-top {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
 
         .drag-handle {
-            color: #8e8e93; font-size: 1.8rem; padding: 0 0 0 15px;
-            cursor: grab; touch-action: none; user-select: none;
-            display: flex; align-items: center; justify-content: center;
+            width: 44px;
+            height: 44px;
+            margin-left: -6px;
+            border-radius: 10px;
+            color: var(--text-muted);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: grab;
+            touch-action: none;
+            flex-shrink: 0;
+            font-size: 1.4rem;
+            line-height: 1;
         }
-        .drag-handle:active { cursor: grabbing; color: #ffffff; }
 
-        /* 第二行：數量控制區 */
-        .row-qty { 
-            display: flex; align-items: center; justify-content: space-between; 
-            background: #2c2c2e; border-radius: 8px; padding: 6px; 
+        .drag-handle:hover:not(.is-disabled) {
+            color: var(--text);
+            background: var(--surface-2);
         }
-        
-        .btn-qty { 
-            width: 44px; height: 44px; border: none; background: #3a3a3c; 
-            border-radius: 8px; font-size: 1.4rem; font-weight: bold; color: #0a84ff; cursor: pointer; 
+
+        .drag-handle:active:not(.is-disabled) {
+            cursor: grabbing;
+            color: var(--accent);
         }
-        .btn-qty:active { background: #48484a; }
-        
-        /* --- 視覺重點優化：數量方塊 --- */
-        .qty-display { 
-            font-size: 1.8rem; 
-            font-weight: 900; 
-            width: 75px; 
-            text-align: center; 
-            background: #000000; /* 黑底讓數字凸顯 */
-            border: 2px solid;
+
+        .drag-handle.is-disabled {
+            opacity: 0.28;
+            cursor: not-allowed;
+            touch-action: auto;
+        }
+
+        .item-name-input {
+            flex: 1;
+            min-width: 0;
+            height: 44px;
+            padding: 0 8px;
+            border-radius: 9px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--item-name);
+            font-size: 1.15rem;
+            font-weight: 700;
+            outline: none;
+        }
+
+        .item-name-input:focus:not(:disabled) {
+            background: var(--surface-2);
+            border-color: var(--border-strong);
+        }
+
+        .item-name-input::placeholder {
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        /* Stepper row */
+        .row-qty {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: var(--surface-2);
+            border-radius: 11px;
+            padding: 5px;
+        }
+
+        .btn-qty {
+            width: 48px;
+            height: 44px;
+            border-radius: 9px;
+            background: var(--surface-3);
+            color: var(--accent);
+            font-size: 1.5rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: background 0.12s ease, transform 0.08s ease;
+        }
+
+        .btn-qty:hover:not(:disabled) {
+            background: var(--surface-hover);
+        }
+
+        .btn-qty:active:not(:disabled) {
+            transform: scale(0.94);
+        }
+
+        .qty-input {
+            width: 96px;
+            max-width: 100%;
+            height: 44px;
+            border-radius: 9px;
+            border: 2px solid var(--border-strong);
+            background: var(--qty-inactive-bg);
+            color: var(--qty-inactive);
+            font-size: 1.45rem;
+            font-weight: 900;
+            font-variant-numeric: tabular-nums;
+            text-align: center;
+            outline: none;
+            -moz-appearance: textfield;
+            transition: color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .qty-input::-webkit-outer-spin-button,
+        .qty-input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        .qty-input.is-active {
+            color: var(--qty-active);
+            background: var(--qty-active-bg);
+            border-color: var(--qty-active);
+            box-shadow: 0 0 12px var(--qty-active-glow);
+        }
+
+        .qty-input:focus:not(:disabled) {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-soft);
+        }
+
+        /* Meta row */
+        .row-meta {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .meta-input {
+            height: 44px;
+            padding: 0 10px;
+            border-radius: 9px;
+            border: 1px solid var(--border);
+            background: var(--surface-2);
+            color: var(--text);
+            font-size: 0.92rem;
+            outline: none;
+            min-width: 0;
+        }
+
+        .meta-input:focus:not(:disabled) {
+            border-color: var(--accent);
+        }
+
+        .meta-input.price {
+            width: 78px;
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            -moz-appearance: textfield;
+        }
+
+        .meta-input.price::-webkit-outer-spin-button,
+        .meta-input.price::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        .meta-input.unit {
+            flex: 1;
+        }
+
+        .currency-label {
+            color: var(--text-muted);
+            font-size: 0.84rem;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .btn-del-item {
+            width: 44px;
+            height: 44px;
+            border-radius: 9px;
+            color: var(--danger);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .btn-del-item:hover:not(:disabled) {
+            background: var(--danger-soft);
+        }
+
+        .btn-del-item svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        /* Compact List View overrides */
+        .item-list.view-compact .item-card {
+            padding: 6px 8px;
+            gap: 4px;
+            border-radius: 11px;
+        }
+
+        .item-list.view-compact .row-top {
+            gap: 4px;
+        }
+
+        .item-list.view-compact .drag-handle {
+            margin-left: -4px;
+            width: 44px;
+            height: 44px;
+            font-size: 1.25rem;
+        }
+
+        .item-list.view-compact .item-name-input {
+            font-size: 1rem;
+            padding: 0 4px;
+        }
+
+        .item-list.view-compact .compact-bottom {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        .item-list.view-compact .compact-meta {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .item-list.view-compact .meta-input {
+            height: 44px;
+            padding: 0 8px;
+            font-size: 0.86rem;
             border-radius: 8px;
-            padding: 4px 0;
-            transition: all 0.2s ease-in-out;
-        }
-        /* 有數量的狀態 (螢光綠亮起) */
-        .qty-display.active {
-            color: #32d74b;
-            border-color: #32d74b;
-            box-shadow: 0 0 12px rgba(50, 215, 75, 0.25);
-        }
-        /* 數量為零的狀態 (暗灰) */
-        .qty-display.inactive {
-            color: #8e8e93;
-            border-color: #3a3a3c;
-            box-shadow: none;
         }
 
-        /* 第三行：價格、單位與刪除 */
-        .row-meta { display: flex; align-items: center; gap: 8px; }
-        .meta-input { 
-            border: 1px solid #3a3a3c; background: #2c2c2e; color: #aeaeae; 
-            border-radius: 6px; padding: 10px; font-size: 1rem; text-align: center; 
-            -webkit-appearance: none; outline: none;
-        }
-        .meta-input.price { width: 60px; }
-        .meta-input.unit { flex: 1; }
-        .currency-label { color: #8e8e93; font-size: 0.9rem; }
-        
-        .btn-del { 
-            color: #ff453a; background: none; border: none; font-size: 0.95rem; 
-            padding: 8px; cursor: pointer; 
+        .item-list.view-compact .meta-input.price {
+            width: 58px;
         }
 
-        /* 底部懸浮功能區 */
-        .controls { 
-            position: fixed; bottom: 0; left: 0; right: 0; 
-            background: rgba(28, 28, 30, 0.9); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
-            padding: 15px; border-top: 1px solid #38383a; 
-            padding-bottom: max(15px, env(safe-area-inset-bottom));
-            display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;
+        .item-list.view-compact .currency-label {
+            font-size: 0.78rem;
         }
-        .btn { padding: 12px; border: none; border-radius: 10px; font-size: 1rem; font-weight: 600; cursor: pointer; }
-        .btn-reset { background: #3a3a3c; color: #ff453a; }
-        .btn-import { background: #5e5ce6; color: white; }
-        .btn-add { background: #3a3a3c; color: #0a84ff; }
-        .btn-copy { background: #0a84ff; color: white; grid-column: 1 / 4; padding: 16px; font-size: 1.1rem; }
-        .spacer { height: 160px; } 
 
-        /* --- 彈跳視窗共用樣式 --- */
+        .item-list.view-compact .compact-qty {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            background: var(--surface-2);
+            padding: 2px;
+            border-radius: 9px;
+            flex-shrink: 0;
+        }
+
+        .item-list.view-compact .btn-qty {
+            width: 44px;
+            height: 44px;
+            font-size: 1.3rem;
+            border-radius: 8px;
+        }
+
+        .item-list.view-compact .qty-input {
+            width: 54px;
+            height: 44px;
+            font-size: 1.12rem;
+            border-width: 1.5px;
+            border-radius: 8px;
+            padding: 0 2px;
+        }
+
+        @media (max-width: 360px) {
+            .item-list.view-compact .compact-bottom {
+                flex-wrap: wrap;
+                justify-content: flex-end;
+            }
+
+            .item-list.view-compact .compact-meta {
+                flex-basis: 100%;
+            }
+        }
+
+        .bottom-spacer {
+            height: calc(108px + env(safe-area-inset-bottom));
+        }
+
+        /* =========================================================
+           Fixed Bottom Action Bar
+           ========================================================= */
+        .bottom-bar {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 40;
+            background: var(--bar-bg);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border-top: 1px solid var(--border);
+            padding: 10px 12px max(12px, env(safe-area-inset-bottom));
+        }
+
+        .bottom-bar-inner {
+            max-width: 720px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr 1.6fr;
+            gap: 8px;
+        }
+
+        .action-btn {
+            min-height: 48px;
+            padding: 0 12px;
+            border-radius: 12px;
+            font-size: 0.96rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            white-space: nowrap;
+            transition: background 0.15s ease, transform 0.08s ease;
+        }
+
+        .action-btn:active:not(:disabled) {
+            transform: scale(0.97);
+        }
+
+        .action-reset {
+            background: var(--surface-2);
+            color: var(--danger);
+            border: 1px solid var(--border);
+        }
+
+        .action-add {
+            background: var(--surface-2);
+            color: var(--accent);
+            border: 1px solid var(--border);
+        }
+
+        .action-copy {
+            background: var(--accent);
+            color: var(--accent-text);
+        }
+
+        .action-copy:hover:not(:disabled) {
+            background: var(--accent-hover);
+        }
+
+        /* =========================================================
+           Undo Toast
+           ========================================================= */
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: calc(82px + env(safe-area-inset-bottom));
+            transform: translate(-50%, 16px);
+            z-index: 60;
+            background: var(--toast-bg);
+            color: var(--toast-text);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 12px;
+            padding: 8px 10px 8px 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            max-width: calc(100vw - 24px);
+            box-shadow: var(--shadow-lg);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .toast.is-visible {
+            opacity: 1;
+            transform: translate(-50%, 0);
+            pointer-events: auto;
+        }
+
+        .toast-message {
+            font-size: 0.9rem;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .toast-undo {
+            min-height: 44px;
+            padding: 0 14px;
+            border-radius: 8px;
+            background: var(--accent);
+            color: #ffffff;
+            font-size: 0.86rem;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        /* =========================================================
+           Modals & Menus
+           ========================================================= */
         .modal-overlay {
-            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(0,0,0,0.8); backdrop-filter: blur(5px);
-            display: none; justify-content: center; align-items: center; z-index: 100;
-            padding: 20px;
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: var(--overlay-bg);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
         }
+
+        .modal-overlay.is-open {
+            display: flex;
+        }
+
         .modal {
-            background: #1c1c1e; width: 100%; max-width: 400px;
-            border-radius: 12px; padding: 20px; border: 1px solid #3a3a3c;
+            width: 100%;
+            max-width: 440px;
+            max-height: 86dvh;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-strong);
+            border-radius: 16px;
+            padding: 18px;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            overflow: hidden;
         }
-        .modal h3 { margin-top: 0; color: #fff; text-align: center; }
-        .modal p { color: #8e8e93; font-size: 0.95rem; margin-bottom: 15px; white-space: pre-wrap; line-height: 1.4;}
-        
-        .modal textarea, .modal input[type="text"] {
-            width: 100%; background: #000; color: #fff;
-            border: 1px solid #3a3a3c; border-radius: 8px; padding: 10px;
-            font-size: 1rem; box-sizing: border-box; margin-bottom: 15px; outline: none;
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
         }
-        .modal textarea { height: 150px; resize: none; }
-        .modal-btns { display: flex; gap: 10px; }
-        .modal-btns button { flex: 1; padding: 12px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; }
-        .btn-cancel { background: #3a3a3c; color: #fff; }
-        .btn-confirm { background: #34c759; color: #fff; }
+
+        .modal-title {
+            margin: 0;
+            font-size: 1.08rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .modal-close {
+            width: 44px;
+            height: 44px;
+            border-radius: 9px;
+            color: var(--text-muted);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .modal-close:hover {
+            background: var(--surface-2);
+            color: var(--text);
+        }
+
+        .modal-body {
+            overflow-y: auto;
+            color: var(--text-secondary);
+            font-size: 0.94rem;
+            line-height: 1.5;
+        }
+
+        .modal-message {
+            margin: 0;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .modal-highlight {
+            color: var(--item-name);
+            font-weight: 600;
+        }
+
+        .copy-summary-box {
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 11px;
+            padding: 12px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .copy-summary-box .label {
+            font-size: 0.88rem;
+            color: var(--text-secondary);
+        }
+
+        .copy-summary-box .amount {
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: var(--qty-active);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .copy-note {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin: 0 0 10px;
+        }
+
+        .copy-preview {
+            margin: 0;
+            padding: 12px;
+            border-radius: 10px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.9rem;
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 240px;
+            overflow-y: auto;
+        }
+
+        .modal-input,
+        .modal-textarea {
+            width: 100%;
+            border-radius: 10px;
+            border: 1px solid var(--border-strong);
+            background: var(--surface);
+            color: var(--text);
+            padding: 12px;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .modal-input:focus,
+        .modal-textarea:focus {
+            border-color: var(--accent);
+        }
+
+        .modal-textarea {
+            min-height: 160px;
+            resize: vertical;
+            line-height: 1.5;
+        }
+
+        .modal-footer {
+            display: flex;
+            gap: 8px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            min-height: 44px;
+            padding: 0 14px;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 700;
+        }
+
+        .modal-btn-cancel {
+            background: var(--surface-2);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .modal-btn-confirm {
+            background: var(--accent);
+            color: #ffffff;
+        }
+
+        .modal-btn-danger {
+            background: var(--danger);
+            color: #ffffff;
+        }
+
+        /* Tools menu items */
+        .tools-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .tool-item {
+            width: 100%;
+            min-height: 50px;
+            padding: 10px 14px;
+            border-radius: 12px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-align: left;
+            transition: background 0.14s ease, border-color 0.14s ease;
+        }
+
+        .tool-item:hover:not(:disabled) {
+            background: var(--surface-2);
+            border-color: var(--border-strong);
+        }
+
+        .tool-item svg {
+            width: 20px;
+            height: 20px;
+            color: var(--accent);
+            flex-shrink: 0;
+        }
+
+        .tool-item-text {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .tool-item-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+
+        .tool-item-desc {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        /* History cards */
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .history-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .history-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .history-vendor {
+            font-size: 0.96rem;
+            font-weight: 700;
+            color: var(--item-name);
+        }
+
+        .history-time {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .history-total {
+            font-size: 0.95rem;
+            font-weight: 800;
+            color: var(--qty-active);
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        .history-items {
+            margin: 0;
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: var(--surface-2);
+            font-size: 0.85rem;
+            color: var(--text);
+            white-space: pre-wrap;
+            word-break: break-word;
+            line-height: 1.45;
+        }
+
+        .history-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .history-btn {
+            min-height: 44px;
+            border-radius: 9px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            padding: 0 12px;
+        }
+
+        .history-btn-apply {
+            flex: 1;
+            background: var(--accent-soft);
+            color: var(--accent);
+        }
+
+        .history-btn-del {
+            background: var(--danger-soft);
+            color: var(--danger);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                transition-duration: 0.01ms !important;
+                animation-duration: 0.01ms !important;
+            }
+        }
     </style>
 </head>
 <body>
+    <div class="app-shell">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="brand">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+                        <rect x="9" y="3" width="6" height="4" rx="1"/>
+                        <path d="m9 14 2 2 4-4"/>
+                    </svg>
+                </span>
+                <h1>叫貨小幫手</h1>
+            </div>
+            <div class="header-actions">
+                <button class="icon-btn" id="btn-lock" type="button" aria-label="鎖定防誤觸" aria-pressed="false" title="鎖定防誤觸">
+                    <svg id="icon-lock-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="11" width="18" height="11" rx="2"/>
+                        <path d="M7 11V7a5 5 0 0 1 9.9-1"/>
+                    </svg>
+                    <svg id="icon-lock-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+                        <rect x="3" y="11" width="18" height="11" rx="2"/>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                    </svg>
+                </button>
+                <button class="icon-btn" id="btn-theme" type="button" aria-label="切換深色／淺色主題" title="切換主題">
+                    <svg id="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="4"/>
+                        <path d="M12 2v2M12 20v2m-7.07-14.93 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2m-14.93 7.07 1.41-1.41m11.32-11.32 1.41-1.41"/>
+                    </svg>
+                    <svg id="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                    </svg>
+                </button>
+                <button class="icon-btn" id="btn-tools" type="button" aria-label="工具與備份選單" title="更多工具">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="5" r="1.5"/>
+                        <circle cx="12" cy="12" r="1.5"/>
+                        <circle cx="12" cy="19" r="1.5"/>
+                    </svg>
+                </button>
+            </div>
+        </header>
 
-    <h2>叫貨小幫手</h2>
+        <!-- Lock status banner -->
+        <div class="lock-banner" id="lock-banner" role="status" aria-live="polite">
+            <span class="lock-banner-text">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2"/>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                </svg>
+                已鎖定，防止誤觸
+            </span>
+            <button class="lock-banner-btn" id="btn-unlock-banner" type="button">解除鎖定</button>
+        </div>
 
-    <!-- 廠商切換區 -->
-    <div class="vendor-header">
-        <select id="vendor-select" onchange="switchVendor()"></select>
-        <button class="btn-vendor" onclick="addVendor()">+ 新增</button>
-        <button class="btn-vendor del" onclick="deleteVendor()">刪除</button>
+        <!-- Vendor bar -->
+        <section class="vendor-bar" aria-label="廠商管理">
+            <div class="vendor-select-wrap">
+                <select id="vendor-select" class="vendor-select" aria-label="選擇廠商"></select>
+                <svg class="vendor-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"/>
+                </svg>
+            </div>
+            <button class="icon-btn" id="btn-vendor-add" type="button" aria-label="新增廠商" title="新增廠商">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19"/>
+                    <line x1="5" y1="12" x2="19" y2="12"/>
+                </svg>
+            </button>
+            <button class="icon-btn" id="btn-vendor-rename" type="button" aria-label="重新命名廠商" title="重新命名廠商">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20h9"/>
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                </svg>
+            </button>
+            <button class="icon-btn danger" id="btn-vendor-delete" type="button" aria-label="刪除廠商" title="刪除廠商">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                    <path d="M10 11v6M14 11v6"/>
+                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                </svg>
+            </button>
+        </section>
+
+        <!-- Summary bar -->
+        <section class="summary-strip" aria-label="叫貨統計">
+            <div class="summary-tile">
+                <span class="summary-label">已點品項</span>
+                <span class="summary-value highlight"><span id="summary-count">0</span><span class="summary-unit">項</span></span>
+            </div>
+            <div class="summary-tile">
+                <span class="summary-label">預估總額</span>
+                <span class="summary-value"><span id="summary-total">0</span><span class="summary-unit">元</span></span>
+            </div>
+        </section>
+
+        <!-- Toolbar -->
+        <section class="toolbar" aria-label="搜尋與篩選">
+            <div class="search-wrap">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"/>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <input id="search-input" class="search-input" type="search" placeholder="搜尋品名或單位..." autocomplete="off">
+                <button id="search-clear" class="search-clear" type="button" aria-label="清除搜尋">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"/>
+                        <line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="filter-row">
+                <div class="filter-pills" role="tablist" aria-label="篩選狀態">
+                    <button class="pill is-active" type="button" data-filter="all" role="tab" aria-selected="true">
+                        全部 <span class="pill-count" id="count-all">0</span>
+                    </button>
+                    <button class="pill" type="button" data-filter="active" role="tab" aria-selected="false">
+                        已點 <span class="pill-count" id="count-active">0</span>
+                    </button>
+                    <button class="pill" type="button" data-filter="zero" role="tab" aria-selected="false">
+                        未點 <span class="pill-count" id="count-zero">0</span>
+                    </button>
+                </div>
+                <div class="view-toggle" role="group" aria-label="視圖切換">
+                    <button class="view-btn is-active" id="btn-view-card" type="button" aria-label="卡片視圖" title="卡片視圖" aria-pressed="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="7" rx="2"/>
+                            <rect x="3" y="13" width="18" height="7" rx="2"/>
+                        </svg>
+                    </button>
+                    <button class="view-btn" id="btn-view-compact" type="button" aria-label="緊湊列表視圖" title="緊湊列表" aria-pressed="false">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="4" y1="6" x2="20" y2="6"/>
+                            <line x1="4" y1="12" x2="20" y2="12"/>
+                            <line x1="4" y1="18" x2="20" y2="18"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <div class="drag-hint" id="drag-hint">搜尋或篩選時已暫停拖曳排序，清除條件後即可調整順序。</div>
+
+        <!-- Item List -->
+        <main id="list-container" class="item-list view-card" aria-label="品項清單"></main>
+        <div class="bottom-spacer"></div>
     </div>
 
-    <div id="list-container"></div>
-    <div class="spacer"></div>
+    <!-- Fixed Bottom Action Bar -->
+    <nav class="bottom-bar" aria-label="主要操作">
+        <div class="bottom-bar-inner">
+            <button class="action-btn action-reset" id="btn-reset" type="button">歸零</button>
+            <button class="action-btn action-add" id="btn-add" type="button">+ 單筆</button>
+            <button class="action-btn action-copy" id="btn-copy" type="button">複製叫貨單</button>
+        </div>
+    </nav>
 
-    <div class="controls">
-        <button class="btn btn-reset" onclick="resetQty()">歸零</button>
-        <button class="btn btn-import" onclick="openImportModal()">批次匯入</button>
-        <button class="btn btn-add" onclick="addItem()">+ 單筆</button>
-        <button class="btn btn-copy" onclick="copyText()">複製叫貨單 (自動計價)</button>
+    <!-- Undo Toast -->
+    <div class="toast" id="undo-toast" role="status" aria-live="polite">
+        <span class="toast-message" id="undo-toast-msg"></span>
+        <button class="toast-undo" id="undo-toast-btn" type="button">復原</button>
     </div>
 
-    <!-- 批次匯入專用視窗 -->
-    <div class="modal-overlay" id="import-modal">
+    <!-- Hidden file input for JSON restore -->
+    <input type="file" id="json-file-input" accept="application/json,.json" style="display:none">
+
+    <!-- Tools Modal -->
+    <div class="modal-overlay" id="tools-modal" role="dialog" aria-modal="true" aria-labelledby="tools-modal-title">
         <div class="modal">
-            <h3>批次匯入品項</h3>
-            <p>請貼上文字，格式範例：<br><span style="color:#FFD60A">筷子 / 3 箱<br>塑膠袋 / 3 卷</span></p>
-            <textarea id="import-text" placeholder="貼上文字..."></textarea>
-            <div class="modal-btns">
-                <button class="btn-cancel" onclick="closeImportModal()">取消</button>
-                <button class="btn-confirm" onclick="processImport()">確認匯入</button>
+            <div class="modal-header">
+                <h2 class="modal-title" id="tools-modal-title">工具與備份</h2>
+                <button class="modal-close" type="button" data-close-modal="tools-modal" aria-label="關閉">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="tools-list">
+                    <button class="tool-item" id="tool-history" type="button">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+                        <span class="tool-item-text">
+                            <span class="tool-item-title">歷史叫貨紀錄</span>
+                            <span class="tool-item-desc" id="tool-history-desc">檢視過往紀錄、一鍵帶入上次數量</span>
+                        </span>
+                    </button>
+                    <button class="tool-item" id="tool-import-text" type="button">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M12 11v6m-3-3h6"/></svg>
+                        <span class="tool-item-text">
+                            <span class="tool-item-title">批次匯入品項</span>
+                            <span class="tool-item-desc">貼上多行「品名 / 數量 單位」加入目前清單</span>
+                        </span>
+                    </button>
+                    <button class="tool-item" id="tool-share" type="button" style="display:none">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                        <span class="tool-item-text">
+                            <span class="tool-item-title">系統分享叫貨單</span>
+                            <span class="tool-item-desc">透過系統選單傳送到 LINE 或其他 App</span>
+                        </span>
+                    </button>
+                    <button class="tool-item" id="tool-export-json" type="button">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        <span class="tool-item-text">
+                            <span class="tool-item-title">匯出 JSON 備份</span>
+                            <span class="tool-item-desc">下載包含廠商、品項、歷史紀錄的備份檔</span>
+                        </span>
+                    </button>
+                    <button class="tool-item" id="tool-import-json" type="button">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                        <span class="tool-item-text">
+                            <span class="tool-item-title">還原 JSON 備份</span>
+                            <span class="tool-item-desc">選取 .json 檔案驗證並覆蓋還原資料</span>
+                        </span>
+                    </button>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- 通用自訂對話框 (取代 alert, confirm, prompt) -->
-    <div class="modal-overlay" id="custom-modal">
+    <!-- History Modal -->
+    <div class="modal-overlay" id="history-modal" role="dialog" aria-modal="true" aria-labelledby="history-modal-title">
         <div class="modal">
-            <h3 id="modal-title"></h3>
-            <p id="modal-message"></p>
-            <input type="text" id="modal-input" style="display: none;">
-            <div class="modal-btns">
-                <button class="btn-cancel" id="modal-cancel">取消</button>
-                <button class="btn-confirm" id="modal-confirm">確認</button>
+            <div class="modal-header">
+                <h2 class="modal-title" id="history-modal-title">歷史叫貨紀錄</h2>
+                <button class="modal-close" type="button" data-close-modal="history-modal" aria-label="關閉">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div class="modal-body" id="history-modal-body"></div>
+        </div>
+    </div>
+
+    <!-- Batch Import Modal -->
+    <div class="modal-overlay" id="import-modal" role="dialog" aria-modal="true" aria-labelledby="import-modal-title">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="modal-title" id="import-modal-title">批次匯入品項</h2>
+                <button class="modal-close" type="button" data-close-modal="import-modal" aria-label="關閉">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p style="margin:0 0 10px;">
+                    請貼上多行文字，格式範例（支援小數）：<br>
+                    <span class="modal-highlight">筷子 / 3 箱<br>塑膠袋 / 1.5 卷<br>紙碗 / 2</span>
+                </p>
+                <textarea class="modal-textarea" id="import-text" placeholder="貼上品項清單..."></textarea>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn modal-btn-cancel" type="button" data-close-modal="import-modal">取消</button>
+                <button class="modal-btn modal-btn-confirm" id="btn-import-confirm" type="button">加入至目前清單</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Copy Result Modal -->
+    <div class="modal-overlay" id="copy-modal" role="dialog" aria-modal="true" aria-labelledby="copy-modal-title">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="modal-title" id="copy-modal-title">已複製叫貨單</h2>
+                <button class="modal-close" type="button" data-close-modal="copy-modal" aria-label="關閉">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="copy-summary-box">
+                    <span class="label">本次預估總金額</span>
+                    <span class="amount"><span id="copy-total-amount">0</span> 元</span>
+                </div>
+                <p class="copy-note">金額僅供核對，不會被複製到剪貼簿；已同步記錄至歷史叫貨紀錄。</p>
+                <pre class="copy-preview" id="copy-preview-text"></pre>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn modal-btn-confirm" type="button" data-close-modal="copy-modal">我知道了</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Generic Alert / Confirm / Prompt Modal -->
+    <div class="modal-overlay" id="custom-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modal-title"></h2>
+                <button class="modal-close" type="button" data-close-modal="custom-modal" aria-label="關閉">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-message" id="modal-message"></p>
+                <input class="modal-input" type="text" id="modal-input" style="display:none; margin-top:12px;">
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn modal-btn-cancel" id="modal-cancel" type="button">取消</button>
+                <button class="modal-btn modal-btn-confirm" id="modal-confirm" type="button">確認</button>
             </div>
         </div>
     </div>
 
     <script>
-        // --- 自訂對話框系統 ---
-        let modalConfirmCallback = null;
-        function openModal(options) {
-            const overlay = document.getElementById('custom-modal');
-            const titleEl = document.getElementById('modal-title');
-            const msgEl = document.getElementById('modal-message');
-            const inputEl = document.getElementById('modal-input');
-            const cancelBtn = document.getElementById('modal-cancel');
-            const confirmBtn = document.getElementById('modal-confirm');
+        (function () {
+            'use strict';
 
-            titleEl.innerText = options.title || '提示';
-            msgEl.innerText = options.message || '';
-            
-            if (options.type === 'prompt') {
-                inputEl.style.display = 'block';
-                inputEl.value = '';
-                inputEl.placeholder = options.placeholder || '';
-                setTimeout(() => inputEl.focus(), 100);
-            } else {
-                inputEl.style.display = 'none';
-            }
+            /* =========================================================
+               Constants & Storage Keys
+               ========================================================= */
+            const KEY_DATA = 'orderAppData';
+            const KEY_LEGACY = 'orderItems';
+            const KEY_HISTORY = 'orderAppHistory';
+            const KEY_PREFS = 'orderAppPrefs';
+            const MAX_HISTORY = 100;
 
-            if (options.type === 'alert') {
-                cancelBtn.style.display = 'none';
-                confirmBtn.innerText = '我知道了';
-            } else {
-                cancelBtn.style.display = 'block';
-                confirmBtn.innerText = '確認';
-            }
-
-            modalConfirmCallback = () => {
-                overlay.style.display = 'none';
-                if (options.onConfirm) {
-                    if (options.type === 'prompt') options.onConfirm(inputEl.value);
-                    else options.onConfirm();
-                }
-            };
-
-            cancelBtn.onclick = () => overlay.style.display = 'none';
-            confirmBtn.onclick = modalConfirmCallback;
-            inputEl.onkeyup = (e) => { if(e.key === 'Enter') modalConfirmCallback(); };
-
-            overlay.style.display = 'flex';
-        }
-
-
-        // --- 資料初始化 ---
-        let appData = JSON.parse(localStorage.getItem('orderAppData'));
-        if (!appData) {
-            let oldItems = JSON.parse(localStorage.getItem('orderItems')) || [
+            const DEFAULT_ITEMS = [
                 { name: '塑膠袋', qty: 0, unit: '卷', price: 0 },
                 { name: '筷子', qty: 0, unit: '箱', price: 0 },
                 { name: '紙碗', qty: 0, unit: '箱', price: 0 }
             ];
-            oldItems.forEach(item => { if(item.price === undefined) item.price = 0; });
-            appData = { currentVendor: '預設廠商', vendors: { '預設廠商': oldItems } };
-        }
 
-        const container = document.getElementById('list-container');
-        const vendorSelect = document.getElementById('vendor-select');
-
-        function getItems() { return appData.vendors[appData.currentVendor]; }
-
-        function renderVendorOptions() {
-            vendorSelect.innerHTML = '';
-            for (let vendor in appData.vendors) {
-                let opt = document.createElement('option');
-                opt.value = vendor;
-                opt.innerText = vendor;
-                if (vendor === appData.currentVendor) opt.selected = true;
-                vendorSelect.appendChild(opt);
-            }
-        }
-
-        function render() {
-            renderVendorOptions();
-            container.innerHTML = '';
-            let items = getItems();
-            
-            if (items.length === 0) {
-                container.innerHTML = '<div style="text-align:center; color:#8e8e93; padding: 20px;">清單是空的，請新增品項或匯入資料。</div>';
+            /* =========================================================
+               Utility Functions (Escaping, Numbers, Formatting)
+               ========================================================= */
+            function escapeHTML(str) {
+                return String(str == null ? '' : str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;');
             }
 
-            items.forEach((item, index) => {
-                const card = document.createElement('div');
-                card.className = 'card';
-                card.dataset.index = index;
-                
-                // 動態決定數量的樣式
-                const qtyClass = item.qty > 0 ? 'active' : 'inactive';
+            function escapeAttr(str) {
+                return escapeHTML(str)
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
 
-                card.innerHTML = `
-                    <div class="row-top">
-                        <div class="row-item">
-                            <input type="text" value="${item.name}" placeholder="輸入名稱..." onchange="updateItem(${index}, 'name', this.value)">
-                        </div>
-                        <div class="drag-handle">≡</div>
-                    </div>
-                    <div class="row-qty">
-                        <button class="btn-qty" onclick="changeQty(${index}, -1)">−</button>
-                        <div class="qty-display ${qtyClass}">${item.qty}</div>
-                        <button class="btn-qty" onclick="changeQty(${index}, 1)">+</button>
-                    </div>
-                    <div class="row-meta">
-                        <input class="meta-input price" type="number" value="${item.price || ''}" placeholder="單價" onchange="updateItem(${index}, 'price', this.value)">
-                        <span class="currency-label">元/</span>
-                        <input class="meta-input unit" type="text" value="${item.unit}" placeholder="單位" onchange="updateItem(${index}, 'unit', this.value)">
-                        <button class="btn-del" onclick="deleteItem(${index})">刪除</button>
-                    </div>
-                `;
-                container.appendChild(card);
+            function roundQty(val) {
+                const n = typeof val === 'number' ? val : parseFloat(val);
+                if (!Number.isFinite(n) || n < 0) return 0;
+                return Math.round(n * 1000) / 1000;
+            }
+
+            function parsePrice(val) {
+                if (val === '' || val == null) return 0;
+                const n = typeof val === 'number' ? val : parseFloat(val);
+                if (!Number.isFinite(n) || n < 0) return 0;
+                return Math.round(n * 100) / 100;
+            }
+
+            function formatMoney(val) {
+                const n = Number.isFinite(val) ? Math.round(val * 100) / 100 : 0;
+                return n.toLocaleString('zh-TW', { maximumFractionDigits: 2 });
+            }
+
+            function formatOrderLine(item) {
+                const name = String(item.name || '').trim();
+                const unit = String(item.unit || '').trim();
+                const qty = roundQty(item.qty);
+                if (!name) return unit ? `${qty} ${unit}` : `${qty}`;
+                return unit ? `${name} / ${qty} ${unit}` : `${name} / ${qty}`;
+            }
+
+            function formatTimestamp(ts) {
+                const d = new Date(ts);
+                if (Number.isNaN(d.getTime())) return '';
+                const pad = (n) => String(n).padStart(2, '0');
+                return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+            }
+
+            function safeJSONParse(raw, fallback) {
+                if (!raw) return fallback;
+                try {
+                    return JSON.parse(raw);
+                } catch {
+                    return fallback;
+                }
+            }
+
+            function cloneDeep(obj) {
+                return JSON.parse(JSON.stringify(obj));
+            }
+
+            function normalizeItem(raw) {
+                if (!raw || typeof raw !== 'object') return null;
+                return {
+                    name: typeof raw.name === 'string' ? raw.name : String(raw.name || ''),
+                    qty: roundQty(raw.qty),
+                    unit: typeof raw.unit === 'string' ? raw.unit : String(raw.unit || ''),
+                    price: parsePrice(raw.price)
+                };
+            }
+
+            function normalizeAppData(raw) {
+                if (!raw || typeof raw !== 'object' || !raw.vendors || typeof raw.vendors !== 'object' || Array.isArray(raw.vendors)) {
+                    return null;
+                }
+                const vendors = {};
+                const keys = Object.keys(raw.vendors);
+                for (const k of keys) {
+                    const arr = raw.vendors[k];
+                    if (Array.isArray(arr)) {
+                        vendors[k] = arr.map(normalizeItem).filter(Boolean);
+                    }
+                }
+                const validKeys = Object.keys(vendors);
+                if (validKeys.length === 0) return null;
+                const currentVendor = validKeys.includes(raw.currentVendor) ? raw.currentVendor : validKeys[0];
+                return { currentVendor, vendors };
+            }
+
+            function normalizeHistory(raw) {
+                if (!Array.isArray(raw)) return [];
+                return raw
+                    .filter((entry) => entry && typeof entry === 'object' && Array.isArray(entry.items))
+                    .map((entry) => {
+                        const items = entry.items.map(normalizeItem).filter(Boolean);
+                        const total = Number.isFinite(entry.total)
+                            ? Math.round(entry.total * 100) / 100
+                            : items.reduce((sum, it) => sum + it.price * it.qty, 0);
+                        return {
+                            id: typeof entry.id === 'string' ? entry.id : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+                            vendor: typeof entry.vendor === 'string' ? entry.vendor : '預設廠商',
+                            timestamp: Number.isFinite(entry.timestamp) ? entry.timestamp : Date.now(),
+                            items,
+                            total: Math.round(total * 100) / 100
+                        };
+                    });
+            }
+
+            /* =========================================================
+               State & Persistence
+               ========================================================= */
+            function loadAppData() {
+                const parsed = normalizeAppData(safeJSONParse(localStorage.getItem(KEY_DATA), null));
+                if (parsed) return parsed;
+
+                const legacyRaw = safeJSONParse(localStorage.getItem(KEY_LEGACY), null);
+                const legacyItems = Array.isArray(legacyRaw)
+                    ? legacyRaw.map(normalizeItem).filter(Boolean)
+                    : cloneDeep(DEFAULT_ITEMS);
+
+                return {
+                    currentVendor: '預設廠商',
+                    vendors: { '預設廠商': legacyItems }
+                };
+            }
+
+            function loadPrefs() {
+                const raw = safeJSONParse(localStorage.getItem(KEY_PREFS), null) || {};
+                return {
+                    theme: raw.theme === 'light' ? 'light' : 'dark',
+                    viewMode: raw.viewMode === 'compact' ? 'compact' : 'card',
+                    locked: Boolean(raw.locked)
+                };
+            }
+
+            let appData = loadAppData();
+            let historyData = normalizeHistory(safeJSONParse(localStorage.getItem(KEY_HISTORY), []));
+            let prefs = loadPrefs();
+            let searchQuery = '';
+            let filterMode = 'all'; // 'all' | 'active' | 'zero'
+
+            function saveData() {
+                localStorage.setItem(KEY_DATA, JSON.stringify(appData));
+            }
+
+            function saveHistory() {
+                localStorage.setItem(KEY_HISTORY, JSON.stringify(historyData));
+            }
+
+            function savePrefs() {
+                localStorage.setItem(KEY_PREFS, JSON.stringify(prefs));
+            }
+
+            function getItems() {
+                if (!appData.vendors[appData.currentVendor]) {
+                    const first = Object.keys(appData.vendors)[0];
+                    if (first) appData.currentVendor = first;
+                }
+                return appData.vendors[appData.currentVendor];
+            }
+
+            /* =========================================================
+               DOM References
+               ========================================================= */
+            const vendorSelect = document.getElementById('vendor-select');
+            const listContainer = document.getElementById('list-container');
+            const summaryCountEl = document.getElementById('summary-count');
+            const summaryTotalEl = document.getElementById('summary-total');
+            const searchInput = document.getElementById('search-input');
+            const searchClear = document.getElementById('search-clear');
+            const countAllEl = document.getElementById('count-all');
+            const countActiveEl = document.getElementById('count-active');
+            const countZeroEl = document.getElementById('count-zero');
+            const dragHintEl = document.getElementById('drag-hint');
+
+            const btnLock = document.getElementById('btn-lock');
+            const iconLockOpen = document.getElementById('icon-lock-open');
+            const iconLockClosed = document.getElementById('icon-lock-closed');
+            const btnUnlockBanner = document.getElementById('btn-unlock-banner');
+
+            const btnTheme = document.getElementById('btn-theme');
+            const iconSun = document.getElementById('icon-sun');
+            const iconMoon = document.getElementById('icon-moon');
+
+            const btnViewCard = document.getElementById('btn-view-card');
+            const btnViewCompact = document.getElementById('btn-view-compact');
+
+            const btnVendorAdd = document.getElementById('btn-vendor-add');
+            const btnVendorRename = document.getElementById('btn-vendor-rename');
+            const btnVendorDelete = document.getElementById('btn-vendor-delete');
+
+            const btnReset = document.getElementById('btn-reset');
+            const btnAdd = document.getElementById('btn-add');
+            const btnCopy = document.getElementById('btn-copy');
+
+            const btnTools = document.getElementById('btn-tools');
+            const toolHistory = document.getElementById('tool-history');
+            const toolHistoryDesc = document.getElementById('tool-history-desc');
+            const toolImportText = document.getElementById('tool-import-text');
+            const toolShare = document.getElementById('tool-share');
+            const toolExportJson = document.getElementById('tool-export-json');
+            const toolImportJson = document.getElementById('tool-import-json');
+            const jsonFileInput = document.getElementById('json-file-input');
+
+            const importTextEl = document.getElementById('import-text');
+            const btnImportConfirm = document.getElementById('btn-import-confirm');
+            const historyModalBody = document.getElementById('history-modal-body');
+
+            const undoToast = document.getElementById('undo-toast');
+            const undoToastMsg = document.getElementById('undo-toast-msg');
+            const undoToastBtn = document.getElementById('undo-toast-btn');
+
+            /* =========================================================
+               Modal Management (Backdrop + Esc + Enter)
+               ========================================================= */
+            const modalStack = [];
+            let activeCustomModalConfirm = null;
+
+            function openOverlay(id) {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.classList.add('is-open');
+                if (!modalStack.includes(id)) modalStack.push(id);
+            }
+
+            function closeOverlay(id) {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.classList.remove('is-open');
+                const idx = modalStack.indexOf(id);
+                if (idx !== -1) modalStack.splice(idx, 1);
+                if (id === 'custom-modal') activeCustomModalConfirm = null;
+                if (id === 'import-modal') importTextEl.value = '';
+            }
+
+            document.querySelectorAll('.modal-overlay').forEach((overlay) => {
+                overlay.addEventListener('click', (e) => {
+                    if (e.target === overlay) closeOverlay(overlay.id);
+                });
             });
-            save();
-        }
 
-        /* --- 廠商管理功能 --- */
-        function switchVendor() {
-            appData.currentVendor = vendorSelect.value;
-            render();
-        }
+            document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    closeOverlay(btn.getAttribute('data-close-modal'));
+                });
+            });
 
-        function addVendor() {
-            openModal({
-                type: 'prompt',
-                title: '新增廠商',
-                message: '請輸入新廠商名稱 (例如: 免洗餐具行)',
-                onConfirm: (name) => {
-                    if (name && name.trim()) {
-                        if (appData.vendors[name]) {
-                            openModal({ type: 'alert', title: '錯誤', message: '廠商名稱已存在！' });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && modalStack.length > 0) {
+                    const topId = modalStack[modalStack.length - 1];
+                    closeOverlay(topId);
+                }
+            });
+
+            function openModal(options) {
+                const titleEl = document.getElementById('modal-title');
+                const msgEl = document.getElementById('modal-message');
+                const inputEl = document.getElementById('modal-input');
+                const cancelBtn = document.getElementById('modal-cancel');
+                const confirmBtn = document.getElementById('modal-confirm');
+
+                titleEl.textContent = options.title || '提示';
+                msgEl.textContent = options.message || '';
+
+                if (options.type === 'prompt') {
+                    inputEl.style.display = 'block';
+                    inputEl.value = options.defaultValue != null ? options.defaultValue : '';
+                    inputEl.placeholder = options.placeholder || '';
+                } else {
+                    inputEl.style.display = 'none';
+                }
+
+                confirmBtn.className = 'modal-btn ' + (options.danger ? 'modal-btn-danger' : 'modal-btn-confirm');
+
+                if (options.type === 'alert') {
+                    cancelBtn.style.display = 'none';
+                    confirmBtn.textContent = options.confirmText || '我知道了';
+                } else {
+                    cancelBtn.style.display = 'block';
+                    cancelBtn.textContent = options.cancelText || '取消';
+                    confirmBtn.textContent = options.confirmText || '確認';
+                }
+
+                activeCustomModalConfirm = () => {
+                    const val = inputEl.value;
+                    closeOverlay('custom-modal');
+                    if (options.onConfirm) {
+                        if (options.type === 'prompt') options.onConfirm(val);
+                        else options.onConfirm();
+                    }
+                };
+
+                confirmBtn.onclick = activeCustomModalConfirm;
+                cancelBtn.onclick = () => closeOverlay('custom-modal');
+                inputEl.onkeydown = (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (activeCustomModalConfirm) activeCustomModalConfirm();
+                    }
+                };
+
+                openOverlay('custom-modal');
+
+                if (options.type === 'prompt') {
+                    setTimeout(() => {
+                        inputEl.focus();
+                        if (options.defaultValue) inputEl.select();
+                    }, 50);
+                }
+            }
+
+            /* =========================================================
+               Undo Toast
+               ========================================================= */
+            let undoCallback = null;
+            let undoTimer = null;
+
+            function showUndoToast(message, onUndo) {
+                if (undoTimer) clearTimeout(undoTimer);
+                undoCallback = onUndo;
+                undoToastMsg.textContent = message;
+                undoToast.classList.add('is-visible');
+                undoTimer = setTimeout(() => {
+                    hideUndoToast();
+                }, 6000);
+            }
+
+            function hideUndoToast() {
+                if (undoTimer) {
+                    clearTimeout(undoTimer);
+                    undoTimer = null;
+                }
+                undoToast.classList.remove('is-visible');
+                undoCallback = null;
+            }
+
+            undoToastBtn.addEventListener('click', () => {
+                if (prefs.locked) {
+                    openModal({ type: 'alert', title: '目前已鎖定', message: '請先解除鎖定再執行復原。' });
+                    return;
+                }
+                const fn = undoCallback;
+                hideUndoToast();
+                if (typeof fn === 'function') fn();
+            });
+
+            /* =========================================================
+               Theme, View Mode & Lock Controls
+               ========================================================= */
+            function applyTheme() {
+                document.documentElement.setAttribute('data-theme', prefs.theme);
+                const isDark = prefs.theme === 'dark';
+                iconSun.style.display = isDark ? 'block' : 'none';
+                iconMoon.style.display = isDark ? 'none' : 'block';
+                btnTheme.title = isDark ? '切換為淺色主題' : '切換為深色主題';
+            }
+
+            function applyViewMode() {
+                const isCompact = prefs.viewMode === 'compact';
+                listContainer.classList.toggle('view-compact', isCompact);
+                listContainer.classList.toggle('view-card', !isCompact);
+                btnViewCard.classList.toggle('is-active', !isCompact);
+                btnViewCard.setAttribute('aria-pressed', String(!isCompact));
+                btnViewCompact.classList.toggle('is-active', isCompact);
+                btnViewCompact.setAttribute('aria-pressed', String(isCompact));
+            }
+
+            function applyLockState() {
+                const locked = prefs.locked;
+                document.body.classList.toggle('is-locked', locked);
+                btnLock.classList.toggle('is-active', locked);
+                btnLock.setAttribute('aria-pressed', String(locked));
+                iconLockOpen.style.display = locked ? 'none' : 'block';
+                iconLockClosed.style.display = locked ? 'block' : 'none';
+                btnLock.title = locked ? '已鎖定（點擊解鎖）' : '鎖定防誤觸';
+
+                btnVendorAdd.disabled = locked;
+                btnVendorRename.disabled = locked;
+                btnVendorDelete.disabled = locked;
+                btnReset.disabled = locked;
+                btnAdd.disabled = locked;
+                toolImportText.disabled = locked;
+                toolImportJson.disabled = locked;
+                undoToastBtn.disabled = locked;
+            }
+
+            btnTheme.addEventListener('click', () => {
+                prefs.theme = prefs.theme === 'dark' ? 'light' : 'dark';
+                savePrefs();
+                applyTheme();
+            });
+
+            btnViewCard.addEventListener('click', () => {
+                prefs.viewMode = 'card';
+                savePrefs();
+                applyViewMode();
+                render();
+            });
+
+            btnViewCompact.addEventListener('click', () => {
+                prefs.viewMode = 'compact';
+                savePrefs();
+                applyViewMode();
+                render();
+            });
+
+            function toggleLock(forceValue) {
+                prefs.locked = typeof forceValue === 'boolean' ? forceValue : !prefs.locked;
+                savePrefs();
+                applyLockState();
+                render();
+            }
+
+            btnLock.addEventListener('click', () => toggleLock());
+            btnUnlockBanner.addEventListener('click', () => toggleLock(false));
+
+            /* =========================================================
+               Icons (Inline SVG snippets)
+               ========================================================= */
+            const ICON_TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
+
+            /* =========================================================
+               Rendering
+               ========================================================= */
+            function isDragAllowed() {
+                return !prefs.locked && filterMode === 'all' && searchQuery.trim() === '';
+            }
+
+            function renderVendorOptions() {
+                vendorSelect.innerHTML = '';
+                Object.keys(appData.vendors).forEach((vendor) => {
+                    const opt = document.createElement('option');
+                    opt.value = vendor;
+                    opt.textContent = vendor;
+                    if (vendor === appData.currentVendor) opt.selected = true;
+                    vendorSelect.appendChild(opt);
+                });
+            }
+
+            function updateSummaryAndCounts() {
+                const items = getItems();
+                let activeCount = 0;
+                let totalPrice = 0;
+                items.forEach((item) => {
+                    const qty = roundQty(item.qty);
+                    if (qty > 0) {
+                        activeCount += 1;
+                        totalPrice += parsePrice(item.price) * qty;
+                    }
+                });
+                const zeroCount = items.length - activeCount;
+
+                summaryCountEl.textContent = String(activeCount);
+                summaryTotalEl.textContent = formatMoney(totalPrice);
+                countAllEl.textContent = String(items.length);
+                countActiveEl.textContent = String(activeCount);
+                countZeroEl.textContent = String(zeroCount);
+            }
+
+            function updateFilterPillsUI() {
+                document.querySelectorAll('.pill[data-filter]').forEach((pill) => {
+                    const active = pill.getAttribute('data-filter') === filterMode;
+                    pill.classList.toggle('is-active', active);
+                    pill.setAttribute('aria-selected', String(active));
+                });
+            }
+
+            function getVisibleEntries() {
+                const items = getItems();
+                const q = searchQuery.trim().toLowerCase();
+                const result = [];
+                items.forEach((item, index) => {
+                    const qty = roundQty(item.qty);
+                    if (filterMode === 'active' && qty <= 0) return;
+                    if (filterMode === 'zero' && qty > 0) return;
+                    if (q) {
+                        const hay = `${item.name || ''} ${item.unit || ''}`.toLowerCase();
+                        if (!hay.includes(q)) return;
+                    }
+                    result.push({ item, index });
+                });
+                return result;
+            }
+
+            function updateItemCardVisual(card, item) {
+                const qty = roundQty(item.qty);
+                card.classList.toggle('has-qty', qty > 0);
+                const qtyInput = card.querySelector('.qty-input');
+                if (qtyInput) {
+                    qtyInput.classList.toggle('is-active', qty > 0);
+                    if (document.activeElement !== qtyInput) {
+                        qtyInput.value = String(qty);
+                    }
+                }
+            }
+
+            function render() {
+                applyLockState();
+                renderVendorOptions();
+                updateSummaryAndCounts();
+                updateFilterPillsUI();
+
+                const items = getItems();
+                const entries = getVisibleEntries();
+                const canDrag = isDragAllowed();
+                const locked = prefs.locked;
+                const isCompact = prefs.viewMode === 'compact';
+
+                dragHintEl.classList.toggle('is-visible', !locked && (filterMode !== 'all' || searchQuery.trim() !== '') && items.length > 0);
+                listContainer.innerHTML = '';
+
+                if (items.length === 0) {
+                    listContainer.innerHTML = `
+                        <div class="empty-state">
+                            <p>清單目前是空的，新增品項或批次匯入開始點貨。</p>
+                            ${locked ? '' : '<button class="empty-action" type="button" id="empty-add-btn">+ 新增第一筆品項</button>'}
+                        </div>`;
+                    const emptyAdd = document.getElementById('empty-add-btn');
+                    if (emptyAdd) emptyAdd.addEventListener('click', addItem);
+                    return;
+                }
+
+                if (entries.length === 0) {
+                    listContainer.innerHTML = `
+                        <div class="empty-state">
+                            <p>找不到符合條件的品項。</p>
+                            <button class="empty-action" type="button" id="empty-clear-btn">清除搜尋與篩選</button>
+                        </div>`;
+                    const emptyClear = document.getElementById('empty-clear-btn');
+                    if (emptyClear) {
+                        emptyClear.addEventListener('click', () => {
+                            searchQuery = '';
+                            searchInput.value = '';
+                            searchClear.classList.remove('is-visible');
+                            filterMode = 'all';
+                            render();
+                        });
+                    }
+                    return;
+                }
+
+                const frag = document.createDocumentFragment();
+                const disabledAttr = locked ? 'disabled' : '';
+                const dragClass = canDrag ? 'drag-handle' : 'drag-handle is-disabled';
+                const dragAria = canDrag ? 'aria-label="拖曳排序"' : 'aria-disabled="true" aria-label="目前停用拖曳排序"';
+
+                entries.forEach(({ item, index }) => {
+                    const qty = roundQty(item.qty);
+                    const card = document.createElement('div');
+                    card.className = 'item-card' + (qty > 0 ? ' has-qty' : '');
+                    card.dataset.index = String(index);
+
+                    const priceVal = item.price > 0 ? String(item.price) : '';
+                    const qtyClass = qty > 0 ? 'qty-input is-active' : 'qty-input';
+
+                    if (isCompact) {
+                        card.innerHTML = `
+                            <div class="row-top">
+                                <div class="${dragClass}" ${dragAria} role="button">≡</div>
+                                <input class="item-name-input" type="text" data-field="name" data-index="${index}" value="${escapeAttr(item.name)}" placeholder="輸入品名..." ${disabledAttr}>
+                                <button class="btn-del-item" type="button" data-action="delete" data-index="${index}" aria-label="刪除品項" ${disabledAttr}>${ICON_TRASH}</button>
+                            </div>
+                            <div class="compact-bottom">
+                                <div class="compact-meta">
+                                    <input class="meta-input price" type="number" inputmode="decimal" min="0" step="any" data-field="price" data-index="${index}" value="${escapeAttr(priceVal)}" placeholder="單價" aria-label="單價" ${disabledAttr}>
+                                    <span class="currency-label">元/</span>
+                                    <input class="meta-input unit" type="text" data-field="unit" data-index="${index}" value="${escapeAttr(item.unit)}" placeholder="單位" aria-label="單位" ${disabledAttr}>
+                                </div>
+                                <div class="compact-qty">
+                                    <button class="btn-qty" type="button" data-action="dec" data-index="${index}" aria-label="減少數量" ${disabledAttr}>−</button>
+                                    <input class="${qtyClass}" type="number" inputmode="decimal" min="0" step="any" data-field="qty" data-index="${index}" value="${escapeAttr(qty)}" aria-label="數量" ${disabledAttr}>
+                                    <button class="btn-qty" type="button" data-action="inc" data-index="${index}" aria-label="增加數量" ${disabledAttr}>+</button>
+                                </div>
+                            </div>`;
+                    } else {
+                        card.innerHTML = `
+                            <div class="row-top">
+                                <div class="${dragClass}" ${dragAria} role="button">≡</div>
+                                <input class="item-name-input" type="text" data-field="name" data-index="${index}" value="${escapeAttr(item.name)}" placeholder="輸入品名..." ${disabledAttr}>
+                            </div>
+                            <div class="row-qty">
+                                <button class="btn-qty" type="button" data-action="dec" data-index="${index}" aria-label="減少數量" ${disabledAttr}>−</button>
+                                <input class="${qtyClass}" type="number" inputmode="decimal" min="0" step="any" data-field="qty" data-index="${index}" value="${escapeAttr(qty)}" aria-label="數量" ${disabledAttr}>
+                                <button class="btn-qty" type="button" data-action="inc" data-index="${index}" aria-label="增加數量" ${disabledAttr}>+</button>
+                            </div>
+                            <div class="row-meta">
+                                <input class="meta-input price" type="number" inputmode="decimal" min="0" step="any" data-field="price" data-index="${index}" value="${escapeAttr(priceVal)}" placeholder="單價" aria-label="單價" ${disabledAttr}>
+                                <span class="currency-label">元/</span>
+                                <input class="meta-input unit" type="text" data-field="unit" data-index="${index}" value="${escapeAttr(item.unit)}" placeholder="單位" aria-label="單位" ${disabledAttr}>
+                                <button class="btn-del-item" type="button" data-action="delete" data-index="${index}" aria-label="刪除品項" ${disabledAttr}>${ICON_TRASH}</button>
+                            </div>`;
+                    }
+                    frag.appendChild(card);
+                });
+
+                listContainer.appendChild(frag);
+            }
+
+            /* =========================================================
+               Event Delegation for Item List
+               ========================================================= */
+            listContainer.addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-action]');
+                if (!btn || btn.disabled || prefs.locked) return;
+                const action = btn.dataset.action;
+                const index = parseInt(btn.dataset.index, 10);
+                if (Number.isNaN(index)) return;
+
+                if (action === 'inc') changeQty(index, 1);
+                else if (action === 'dec') changeQty(index, -1);
+                else if (action === 'delete') deleteItem(index);
+            });
+
+            listContainer.addEventListener('focusin', (e) => {
+                const target = e.target;
+                if (target.matches('input.qty-input')) {
+                    target.select();
+                }
+            });
+
+            listContainer.addEventListener('input', (e) => {
+                if (prefs.locked) return;
+                const target = e.target;
+                const field = target.dataset.field;
+                if (!field) return;
+                const index = parseInt(target.dataset.index, 10);
+                const items = getItems();
+                if (Number.isNaN(index) || !items[index]) return;
+
+                if (field === 'qty') {
+                    const raw = target.value.trim();
+                    const qty = raw === '' ? 0 : roundQty(raw);
+                    items[index].qty = qty;
+                    saveData();
+                    const card = target.closest('.item-card');
+                    if (card) updateItemCardVisual(card, items[index]);
+                    updateSummaryAndCounts();
+                } else if (field === 'price') {
+                    items[index].price = parsePrice(target.value);
+                    saveData();
+                    updateSummaryAndCounts();
+                } else if (field === 'name') {
+                    items[index].name = target.value;
+                    saveData();
+                } else if (field === 'unit') {
+                    items[index].unit = target.value;
+                    saveData();
+                }
+            });
+
+            listContainer.addEventListener('change', (e) => {
+                if (prefs.locked) return;
+                const target = e.target;
+                const field = target.dataset.field;
+                if (!field) return;
+                const index = parseInt(target.dataset.index, 10);
+                const items = getItems();
+                if (Number.isNaN(index) || !items[index]) return;
+
+                if (field === 'qty') {
+                    const qty = roundQty(target.value);
+                    items[index].qty = qty;
+                    target.value = String(qty);
+                    saveData();
+                    updateSummaryAndCounts();
+                    if (filterMode !== 'all') render();
+                    else {
+                        const card = target.closest('.item-card');
+                        if (card) updateItemCardVisual(card, items[index]);
+                    }
+                } else if (field === 'price') {
+                    const price = parsePrice(target.value);
+                    items[index].price = price;
+                    target.value = price > 0 ? String(price) : '';
+                    saveData();
+                    updateSummaryAndCounts();
+                }
+            });
+
+            /* =========================================================
+               Native Pointer Events Drag-and-Drop Reordering
+               ========================================================= */
+            let dragState = null;
+
+            listContainer.addEventListener('pointerdown', (e) => {
+                const handle = e.target.closest('.drag-handle');
+                if (!handle || !isDragAllowed()) return;
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+                const card = handle.closest('.item-card');
+                if (!card) return;
+
+                e.preventDefault();
+                const rect = card.getBoundingClientRect();
+                const ghost = card.cloneNode(true);
+                ghost.classList.add('drag-ghost');
+                ghost.style.width = `${rect.width}px`;
+                ghost.style.height = `${rect.height}px`;
+                ghost.style.transform = `translate3d(${rect.left}px, ${rect.top}px, 0) scale(1.02)`;
+                document.body.appendChild(ghost);
+
+                card.classList.add('is-dragging-source');
+                try { handle.setPointerCapture(e.pointerId); } catch {}
+
+                dragState = {
+                    pointerId: e.pointerId,
+                    handle,
+                    sourceCard: card,
+                    ghost,
+                    startIndex: parseInt(card.dataset.index, 10),
+                    offsetY: e.clientY - rect.top,
+                    left: rect.left,
+                    autoScrollRaf: null,
+                    lastClientY: e.clientY
+                };
+
+                const runAutoScroll = () => {
+                    if (!dragState) return;
+                    const y = dragState.lastClientY;
+                    const topEdge = 72;
+                    const bottomEdge = window.innerHeight - 104;
+                    let dy = 0;
+                    if (y < topEdge) dy = -Math.min(12, Math.max(3, (topEdge - y) / 4));
+                    else if (y > bottomEdge) dy = Math.min(12, Math.max(3, (y - bottomEdge) / 4));
+                    if (dy !== 0) {
+                        window.scrollBy(0, dy);
+                        reorderByClientY(dragState.lastClientY);
+                    }
+                    dragState.autoScrollRaf = requestAnimationFrame(runAutoScroll);
+                };
+                dragState.autoScrollRaf = requestAnimationFrame(runAutoScroll);
+            });
+
+            function reorderByClientY(clientY) {
+                if (!dragState) return;
+                const cards = Array.from(listContainer.querySelectorAll('.item-card'));
+                const src = dragState.sourceCard;
+                for (const card of cards) {
+                    if (card === src) continue;
+                    const rect = card.getBoundingClientRect();
+                    const midY = rect.top + rect.height / 2;
+                    const srcIdx = cards.indexOf(src);
+                    const tgtIdx = cards.indexOf(card);
+                    if (srcIdx < tgtIdx && clientY > midY) {
+                        listContainer.insertBefore(src, card.nextSibling);
+                        break;
+                    } else if (srcIdx > tgtIdx && clientY < midY) {
+                        listContainer.insertBefore(src, card);
+                        break;
+                    }
+                }
+            }
+
+            window.addEventListener('pointermove', (e) => {
+                if (!dragState || e.pointerId !== dragState.pointerId) return;
+                e.preventDefault();
+                dragState.lastClientY = e.clientY;
+                const top = e.clientY - dragState.offsetY;
+                dragState.ghost.style.transform = `translate3d(${dragState.left}px, ${top}px, 0) scale(1.02)`;
+                reorderByClientY(e.clientY);
+            }, { passive: false });
+
+            function finishDrag(e, cancelled) {
+                if (!dragState || (e && e.pointerId !== dragState.pointerId)) return;
+                const { ghost, sourceCard, startIndex, autoScrollRaf } = dragState;
+                if (autoScrollRaf) cancelAnimationFrame(autoScrollRaf);
+
+                const newCards = Array.from(listContainer.querySelectorAll('.item-card'));
+                const newIndex = newCards.indexOf(sourceCard);
+
+                if (ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost);
+                sourceCard.classList.remove('is-dragging-source');
+                dragState = null;
+
+                if (!cancelled && startIndex !== -1 && newIndex !== -1 && startIndex !== newIndex) {
+                    const items = getItems();
+                    const [moved] = items.splice(startIndex, 1);
+                    if (moved) {
+                        items.splice(newIndex, 0, moved);
+                        saveData();
+                    }
+                }
+                render();
+            }
+
+            window.addEventListener('pointerup', (e) => finishDrag(e, false));
+            window.addEventListener('pointercancel', (e) => finishDrag(e, true));
+
+            /* =========================================================
+               Search & Filter
+               ========================================================= */
+            searchInput.addEventListener('input', () => {
+                searchQuery = searchInput.value;
+                searchClear.classList.toggle('is-visible', searchQuery.length > 0);
+                render();
+            });
+
+            searchClear.addEventListener('click', () => {
+                searchQuery = '';
+                searchInput.value = '';
+                searchClear.classList.remove('is-visible');
+                searchInput.focus();
+                render();
+            });
+
+            document.querySelectorAll('.pill[data-filter]').forEach((pill) => {
+                pill.addEventListener('click', () => {
+                    filterMode = pill.getAttribute('data-filter') || 'all';
+                    render();
+                });
+            });
+
+            /* =========================================================
+               Vendor Management (Switch, Add, Rename, Delete + Undo)
+               ========================================================= */
+            vendorSelect.addEventListener('change', () => {
+                appData.currentVendor = vendorSelect.value;
+                saveData();
+                render();
+            });
+
+            btnVendorAdd.addEventListener('click', () => {
+                if (prefs.locked) return;
+                openModal({
+                    type: 'prompt',
+                    title: '新增廠商',
+                    message: '請輸入新廠商名稱（例如：免洗餐具行）',
+                    placeholder: '輸入廠商名稱...',
+                    onConfirm: (rawName) => {
+                        const name = rawName.trim();
+                        if (!name) {
+                            openModal({ type: 'alert', title: '無法新增', message: '廠商名稱不能為空白。' });
+                            return;
+                        }
+                        if (Object.prototype.hasOwnProperty.call(appData.vendors, name)) {
+                            openModal({ type: 'alert', title: '名稱重複', message: `「${name}」已經存在了！` });
                             return;
                         }
                         appData.vendors[name] = [];
                         appData.currentVendor = name;
+                        saveData();
                         render();
                     }
-                }
+                });
             });
-        }
 
-        function deleteVendor() {
-            const keys = Object.keys(appData.vendors);
-            if (keys.length <= 1) {
-                openModal({ type: 'alert', title: '操作無效', message: '至少要保留一個廠商喔！' });
-                return;
-            }
-            openModal({
-                type: 'confirm',
-                title: '刪除廠商',
-                message: `確定要刪除「${appData.currentVendor}」及旗下所有品項嗎？`,
-                onConfirm: () => {
-                    delete appData.vendors[appData.currentVendor];
-                    appData.currentVendor = Object.keys(appData.vendors)[0];
-                    render();
-                }
-            });
-        }
-
-        /* --- 品項操作 --- */
-        function updateItem(index, key, value) {
-            let items = getItems();
-            if (key === 'price') value = value === '' ? 0 : parseFloat(value) || 0;
-            items[index][key] = value;
-            save();
-        }
-
-        function changeQty(index, delta) {
-            let items = getItems();
-            let newQty = items[index].qty + delta;
-            if (newQty < 0) newQty = 0;
-            items[index].qty = newQty;
-            render();
-        }
-
-        function addItem() {
-            let items = getItems();
-            items.push({ name: '', qty: 0, unit: '', price: 0 });
-            render();
-            setTimeout(() => {
-                const inputs = document.querySelectorAll('.row-item input');
-                inputs[inputs.length - 1].focus();
-            }, 100);
-        }
-
-        function deleteItem(index) {
-            openModal({
-                type: 'confirm',
-                title: '刪除品項',
-                message: '確定要刪除這個品項嗎？',
-                onConfirm: () => {
-                    getItems().splice(index, 1);
-                    render();
-                }
-            });
-        }
-
-        function resetQty() {
-            openModal({
-                type: 'confirm',
-                title: '數量歸零',
-                message: `確定要將「${appData.currentVendor}」的數量全數歸零嗎？`,
-                onConfirm: () => {
-                    getItems().forEach(item => item.qty = 0);
-                    render();
-                }
-            });
-        }
-
-        function save() {
-            localStorage.setItem('orderAppData', JSON.stringify(appData));
-        }
-
-        /* --- 匯入功能 --- */
-        const importModal = document.getElementById('import-modal');
-        function openImportModal() { 
-            importModal.style.display = 'flex'; 
-            document.getElementById('import-text').focus();
-        }
-        function closeImportModal() { 
-            importModal.style.display = 'none'; 
-            document.getElementById('import-text').value = '';
-        }
-
-        function processImport() {
-            const text = document.getElementById('import-text').value;
-            const lines = text.split('\n');
-            let items = getItems();
-            let addedCount = 0;
-
-            lines.forEach(line => {
-                if(!line.trim()) return;
-                const parts = line.split('/');
-                const name = parts[0].trim();
-                let qty = 0, unit = '';
-                
-                if(parts[1]) {
-                    const qtyUnitStr = parts[1].trim();
-                    const match = qtyUnitStr.match(/^(\d+(?:\.\d+)?)\s*(.*)$/);
-                    if(match) {
-                        qty = parseFloat(match[1]);
-                        unit = match[2].trim();
-                    } else {
-                        unit = qtyUnitStr;
+            btnVendorRename.addEventListener('click', () => {
+                if (prefs.locked) return;
+                const oldName = appData.currentVendor;
+                openModal({
+                    type: 'prompt',
+                    title: '重新命名廠商',
+                    message: `請輸入「${oldName}」的新名稱：`,
+                    defaultValue: oldName,
+                    placeholder: '輸入新名稱...',
+                    onConfirm: (rawName) => {
+                        const newName = rawName.trim();
+                        if (!newName) {
+                            openModal({ type: 'alert', title: '無法重新命名', message: '廠商名稱不能為空白。' });
+                            return;
+                        }
+                        if (newName === oldName) return;
+                        if (Object.prototype.hasOwnProperty.call(appData.vendors, newName)) {
+                            openModal({ type: 'alert', title: '名稱重複', message: `「${newName}」已經存在了！` });
+                            return;
+                        }
+                        // Preserve key order when renaming
+                        const nextVendors = {};
+                        for (const k of Object.keys(appData.vendors)) {
+                            if (k === oldName) nextVendors[newName] = appData.vendors[k];
+                            else nextVendors[k] = appData.vendors[k];
+                        }
+                        appData.vendors = nextVendors;
+                        appData.currentVendor = newName;
+                        saveData();
+                        render();
                     }
-                }
-                items.push({ name, qty, unit, price: 0 });
-                addedCount++;
+                });
             });
 
-            if(addedCount > 0) {
+            btnVendorDelete.addEventListener('click', () => {
+                if (prefs.locked) return;
+                const keys = Object.keys(appData.vendors);
+                if (keys.length <= 1) {
+                    openModal({ type: 'alert', title: '操作無效', message: '至少要保留一個廠商喔！' });
+                    return;
+                }
+                const targetVendor = appData.currentVendor;
+                const backupItems = cloneDeep(appData.vendors[targetVendor]);
+                const backupIndex = keys.indexOf(targetVendor);
+
+                openModal({
+                    type: 'confirm',
+                    danger: true,
+                    title: '刪除廠商',
+                    confirmText: '刪除',
+                    message: `確定要刪除「${targetVendor}」及旗下 ${backupItems.length} 個品項嗎？`,
+                    onConfirm: () => {
+                        delete appData.vendors[targetVendor];
+                        appData.currentVendor = Object.keys(appData.vendors)[0];
+                        saveData();
+                        render();
+                        showUndoToast(`已刪除廠商「${targetVendor}」`, () => {
+                            const nextVendors = {};
+                            const curKeys = Object.keys(appData.vendors);
+                            const insertAt = Math.min(Math.max(0, backupIndex), curKeys.length);
+                            let inserted = false;
+                            curKeys.forEach((k, i) => {
+                                if (i === insertAt && !inserted) {
+                                    nextVendors[targetVendor] = backupItems;
+                                    inserted = true;
+                                }
+                                nextVendors[k] = appData.vendors[k];
+                            });
+                            if (!inserted) nextVendors[targetVendor] = backupItems;
+                            appData.vendors = nextVendors;
+                            appData.currentVendor = targetVendor;
+                            saveData();
+                            render();
+                        });
+                    }
+                });
+            });
+
+            /* =========================================================
+               Item CRUD & Quantity Actions
+               ========================================================= */
+            function changeQty(index, delta) {
+                const items = getItems();
+                if (!items[index]) return;
+                const next = roundQty(roundQty(items[index].qty) + delta);
+                items[index].qty = next;
+                saveData();
+                if (filterMode !== 'all') {
+                    render();
+                } else {
+                    const card = listContainer.querySelector(`.item-card[data-index="${index}"]`);
+                    if (card) updateItemCardVisual(card, items[index]);
+                    updateSummaryAndCounts();
+                }
+            }
+
+            function addItem() {
+                if (prefs.locked) return;
+                const items = getItems();
+                // Ensure the newly added empty item is visible
+                if (filterMode === 'active') filterMode = 'all';
+                if (searchQuery) {
+                    searchQuery = '';
+                    searchInput.value = '';
+                    searchClear.classList.remove('is-visible');
+                }
+                items.push({ name: '', qty: 0, unit: '', price: 0 });
+                saveData();
                 render();
-                openModal({ type: 'alert', title: '匯入成功', message: `成功匯入 ${addedCount} 個品項！` });
+                const newIdx = items.length - 1;
+                const input = listContainer.querySelector(`.item-name-input[data-index="${newIdx}"]`);
+                if (input) {
+                    input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    setTimeout(() => input.focus(), 80);
+                }
             }
-            closeImportModal();
-        }
 
-        /* --- 複製並計算總價 --- */
-        function copyText() {
-            const items = getItems();
-            const activeItems = items.filter(item => item.qty > 0);
-            
-            if (activeItems.length === 0) {
-                openModal({ type: 'alert', title: '無法複製', message: '目前數量都是 0，無法產生叫貨單喔！' });
-                return;
+            function deleteItem(index) {
+                const items = getItems();
+                if (!items[index]) return;
+                const removed = cloneDeep(items[index]);
+                const label = removed.name.trim() || '未命名品項';
+                const vendorKey = appData.currentVendor;
+
+                openModal({
+                    type: 'confirm',
+                    danger: true,
+                    title: '刪除品項',
+                    confirmText: '刪除',
+                    message: `確定要刪除「${label}」嗎？`,
+                    onConfirm: () => {
+                        const curItems = appData.vendors[vendorKey];
+                        if (!curItems) return;
+                        curItems.splice(index, 1);
+                        saveData();
+                        render();
+                        showUndoToast(`已刪除「${label}」`, () => {
+                            const list = appData.vendors[vendorKey];
+                            if (!list) return;
+                            const at = Math.min(Math.max(0, index), list.length);
+                            list.splice(at, 0, removed);
+                            appData.currentVendor = vendorKey;
+                            saveData();
+                            render();
+                        });
+                    }
+                });
             }
-            
-            let totalPrice = 0;
-            const textToCopy = activeItems.map(item => {
-                totalPrice += (item.price || 0) * item.qty;
-                return `${item.name} / ${item.qty} ${item.unit}`;
-            }).join('\n');
-            
-            const alertMsg = `💰 本次預估總金額：${totalPrice} 元\n(金額僅供自己核對，不會被複製)\n\n-- 複製的內容 --\n${textToCopy}`;
 
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(textToCopy).then(() => {
-                    openModal({ type: 'alert', title: '✅ 已複製到剪貼簿！', message: alertMsg });
-                }).catch(() => fallbackCopy(textToCopy, alertMsg));
-            } else {
-                fallbackCopy(textToCopy, alertMsg);
+            function resetQty() {
+                if (prefs.locked) return;
+                const vendorKey = appData.currentVendor;
+                const items = getItems();
+                const prevQtys = items.map((it) => roundQty(it.qty));
+                const anyActive = prevQtys.some((q) => q > 0);
+                if (!anyActive) {
+                    openModal({ type: 'alert', title: '無需歸零', message: '目前數量都已經是 0 了。' });
+                    return;
+                }
+                openModal({
+                    type: 'confirm',
+                    danger: true,
+                    title: '數量歸零',
+                    confirmText: '全部歸零',
+                    message: `確定要將「${vendorKey}」的所有數量歸零嗎？`,
+                    onConfirm: () => {
+                        const curItems = appData.vendors[vendorKey];
+                        if (!curItems) return;
+                        curItems.forEach((item) => { item.qty = 0; });
+                        saveData();
+                        render();
+                        showUndoToast(`已將「${vendorKey}」數量歸零`, () => {
+                            const list = appData.vendors[vendorKey];
+                            if (!list) return;
+                            list.forEach((item, i) => {
+                                if (i < prevQtys.length) item.qty = prevQtys[i];
+                            });
+                            appData.currentVendor = vendorKey;
+                            saveData();
+                            render();
+                        });
+                    }
+                });
             }
-        }
-        
-        function fallbackCopy(text, alertMsg) {
-             const textarea = document.createElement('textarea');
-             textarea.value = text;
-             document.body.appendChild(textarea);
-             textarea.select();
-             document.execCommand('copy');
-             document.body.removeChild(textarea);
-             openModal({ type: 'alert', title: '✅ 已複製到剪貼簿！', message: alertMsg });
-        }
 
-        // 初始化
-        render();
+            btnAdd.addEventListener('click', addItem);
+            btnReset.addEventListener('click', resetQty);
 
-        // SortableJS 拖曳功能
-        new Sortable(container, {
-            handle: '.drag-handle',
-            animation: 150,
-            ghostClass: 'sortable-ghost',
-            onEnd: function (evt) {
-                let items = getItems();
-                const movedItem = items.splice(evt.oldIndex, 1)[0];
-                items.splice(evt.newIndex, 0, movedItem);
-                save();
-                render();
+            /* =========================================================
+               Copy Order (STRICT FORMAT: 品名 / 數量 單位 or 品名 / 數量)
+               ========================================================= */
+            function buildOrderPayload() {
+                const items = getItems();
+                const activeItems = items
+                    .map((item) => ({
+                        name: String(item.name || '').trim(),
+                        qty: roundQty(item.qty),
+                        unit: String(item.unit || '').trim(),
+                        price: parsePrice(item.price)
+                    }))
+                    .filter((item) => item.qty > 0);
+
+                let totalPrice = 0;
+                const lines = activeItems.map((item) => {
+                    totalPrice += item.price * item.qty;
+                    return formatOrderLine(item);
+                });
+                return {
+                    activeItems,
+                    totalPrice: Math.round(totalPrice * 100) / 100,
+                    text: lines.join('\n')
+                };
             }
-        });
+
+            function recordHistory(vendor, activeItems, totalPrice) {
+                historyData.unshift({
+                    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+                    vendor,
+                    timestamp: Date.now(),
+                    items: cloneDeep(activeItems),
+                    total: totalPrice
+                });
+                if (historyData.length > MAX_HISTORY) {
+                    historyData = historyData.slice(0, MAX_HISTORY);
+                }
+                saveHistory();
+            }
+
+            function showCopyResult(text, totalPrice) {
+                document.getElementById('copy-total-amount').textContent = formatMoney(totalPrice);
+                document.getElementById('copy-preview-text').textContent = text;
+                openOverlay('copy-modal');
+            }
+
+            function fallbackCopy(text) {
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                textarea.setAttribute('readonly', '');
+                textarea.style.position = 'fixed';
+                textarea.style.left = '-9999px';
+                textarea.style.top = '0';
+                document.body.appendChild(textarea);
+                textarea.select();
+                textarea.setSelectionRange(0, textarea.value.length);
+                let ok = false;
+                try {
+                    ok = document.execCommand('copy');
+                } catch {
+                    ok = false;
+                }
+                document.body.removeChild(textarea);
+                return ok;
+            }
+
+            function copyOrderText() {
+                const { activeItems, totalPrice, text } = buildOrderPayload();
+                if (activeItems.length === 0) {
+                    openModal({ type: 'alert', title: '無法複製', message: '目前數量都是 0，無法產生叫貨單喔！' });
+                    return;
+                }
+
+                const onCopied = () => {
+                    recordHistory(appData.currentVendor, activeItems, totalPrice);
+                    showCopyResult(text, totalPrice);
+                };
+
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text)
+                        .then(onCopied)
+                        .catch(() => {
+                            if (fallbackCopy(text)) onCopied();
+                            else {
+                                openModal({
+                                    type: 'alert',
+                                    title: '複製失敗',
+                                    message: '瀏覽器阻擋了自動複製，請手動複製以下內容：\n\n' + text
+                                });
+                            }
+                        });
+                } else if (fallbackCopy(text)) {
+                    onCopied();
+                } else {
+                    openModal({
+                        type: 'alert',
+                        title: '複製失敗',
+                        message: '瀏覽器阻擋了自動複製，請手動複製以下內容：\n\n' + text
+                    });
+                }
+            }
+
+            btnCopy.addEventListener('click', copyOrderText);
+
+            /* =========================================================
+               Tools Menu & System Share
+               ========================================================= */
+            const canNativeShare = typeof navigator.share === 'function';
+            if (canNativeShare) {
+                toolShare.style.display = 'flex';
+            }
+
+            btnTools.addEventListener('click', () => {
+                toolHistoryDesc.textContent = historyData.length > 0
+                    ? `共 ${historyData.length} 筆紀錄，可一鍵帶入上次數量`
+                    : '尚無叫貨紀錄';
+                openOverlay('tools-modal');
+            });
+
+            toolShare.addEventListener('click', () => {
+                closeOverlay('tools-modal');
+                const { activeItems, text } = buildOrderPayload();
+                if (activeItems.length === 0) {
+                    openModal({ type: 'alert', title: '無法分享', message: '目前數量都是 0，無法產生叫貨單喔！' });
+                    return;
+                }
+                navigator.share({ text }).catch(() => {
+                    // User cancelled share sheet — no error needed
+                });
+            });
+
+            /* =========================================================
+               Batch Import
+               ========================================================= */
+            toolImportText.addEventListener('click', () => {
+                if (prefs.locked) return;
+                closeOverlay('tools-modal');
+                openOverlay('import-modal');
+                setTimeout(() => importTextEl.focus(), 60);
+            });
+
+            btnImportConfirm.addEventListener('click', () => {
+                const rawText = importTextEl.value;
+                const lines = rawText.split(/\r?\n/);
+                const items = getItems();
+                let addedCount = 0;
+
+                lines.forEach((line) => {
+                    const trimmed = line.trim();
+                    if (!trimmed) return;
+
+                    const slashIdx = trimmed.indexOf('/');
+                    let name = '';
+                    let qty = 0;
+                    let unit = '';
+
+                    if (slashIdx === -1) {
+                        name = trimmed;
+                    } else {
+                        name = trimmed.slice(0, slashIdx).trim();
+                        const rest = trimmed.slice(slashIdx + 1).trim();
+                        if (rest) {
+                            const match = rest.match(/^(\d+(?:\.\d+)?)\s*(.*)$/);
+                            if (match) {
+                                qty = roundQty(match[1]);
+                                unit = match[2].trim();
+                            } else {
+                                unit = rest;
+                            }
+                        }
+                    }
+
+                    if (!name && !unit && qty === 0) return;
+                    items.push({ name, qty, unit, price: 0 });
+                    addedCount += 1;
+                });
+
+                closeOverlay('import-modal');
+                if (addedCount > 0) {
+                    saveData();
+                    render();
+                    openModal({ type: 'alert', title: '匯入成功', message: `已將 ${addedCount} 個品項加入「${appData.currentVendor}」！` });
+                } else {
+                    openModal({ type: 'alert', title: '沒有匯入資料', message: '請先貼上至少一行有效的品項內容。' });
+                }
+            });
+
+            /* =========================================================
+               History Modal (View, Apply Last Qty, Delete Single)
+               ========================================================= */
+            function renderHistoryModal() {
+                if (historyData.length === 0) {
+                    historyModalBody.innerHTML = '<div class="empty-state" style="padding:28px 16px;"><p style="margin:0;">目前還沒有叫貨紀錄。<br>複製叫貨單時會自動保存一份紀錄。</p></div>';
+                    return;
+                }
+
+                const html = historyData.map((entry) => {
+                    const preview = entry.items.map(formatOrderLine).join('\n');
+                    return `
+                        <div class="history-card" data-history-id="${escapeAttr(entry.id)}">
+                            <div class="history-top">
+                                <div>
+                                    <div class="history-vendor">${escapeHTML(entry.vendor)}</div>
+                                    <div class="history-time">${escapeHTML(formatTimestamp(entry.timestamp))} · ${entry.items.length} 項</div>
+                                </div>
+                                <div class="history-total">${escapeHTML(formatMoney(entry.total))} 元</div>
+                            </div>
+                            <pre class="history-items">${escapeHTML(preview)}</pre>
+                            <div class="history-actions">
+                                <button class="history-btn history-btn-apply" type="button" data-h-action="apply" data-history-id="${escapeAttr(entry.id)}" ${prefs.locked ? 'disabled' : ''}>一鍵帶入上次數量</button>
+                                <button class="history-btn history-btn-del" type="button" data-h-action="delete" data-history-id="${escapeAttr(entry.id)}" aria-label="刪除此筆紀錄">刪除</button>
+                            </div>
+                        </div>`;
+                }).join('');
+
+                historyModalBody.innerHTML = `<div class="history-list">${html}</div>`;
+            }
+
+            toolHistory.addEventListener('click', () => {
+                closeOverlay('tools-modal');
+                renderHistoryModal();
+                openOverlay('history-modal');
+            });
+
+            historyModalBody.addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-h-action]');
+                if (!btn) return;
+                const action = btn.dataset.hAction;
+                const id = btn.dataset.historyId;
+                const idx = historyData.findIndex((h) => h.id === id);
+                if (idx === -1) return;
+                const entry = historyData[idx];
+
+                if (action === 'delete') {
+                    openModal({
+                        type: 'confirm',
+                        danger: true,
+                        title: '刪除紀錄',
+                        confirmText: '刪除',
+                        message: `確定要刪除「${entry.vendor}」於 ${formatTimestamp(entry.timestamp)} 的叫貨紀錄嗎？`,
+                        onConfirm: () => {
+                            historyData.splice(idx, 1);
+                            saveHistory();
+                            renderHistoryModal();
+                        }
+                    });
+                } else if (action === 'apply') {
+                    if (prefs.locked) {
+                        openModal({ type: 'alert', title: '目前已鎖定', message: '請先解除鎖定再帶入數量。' });
+                        return;
+                    }
+                    const vendorExists = Object.prototype.hasOwnProperty.call(appData.vendors, entry.vendor);
+                    const targetVendor = vendorExists ? entry.vendor : appData.currentVendor;
+                    const msg = vendorExists
+                        ? `確定要用此筆紀錄覆蓋「${targetVendor}」目前的數量嗎？\n（未在紀錄中的品項會歸零；清單缺少的品項會自動補上）`
+                        : `原廠商「${entry.vendor}」已不存在。\n要將數量覆蓋到目前廠商「${targetVendor}」嗎？`;
+
+                    openModal({
+                        type: 'confirm',
+                        title: '帶入上次數量',
+                        confirmText: '確認覆蓋',
+                        message: msg,
+                        onConfirm: () => {
+                            const list = appData.vendors[targetVendor];
+                            if (!list) return;
+                            // Reset existing quantities first
+                            list.forEach((it) => { it.qty = 0; });
+                            entry.items.forEach((hItem) => {
+                                const hName = hItem.name.trim();
+                                const hUnit = hItem.unit.trim();
+                                // Prefer exact name+unit match, fallback to name match
+                                let found = list.find((it) => it.name.trim() === hName && it.unit.trim() === hUnit);
+                                if (!found) {
+                                    found = list.find((it) => it.name.trim() === hName);
+                                }
+                                if (found) {
+                                    found.qty = roundQty(hItem.qty);
+                                } else {
+                                    list.push({
+                                        name: hName,
+                                        qty: roundQty(hItem.qty),
+                                        unit: hUnit,
+                                        price: parsePrice(hItem.price)
+                                    });
+                                }
+                            });
+                            appData.currentVendor = targetVendor;
+                            saveData();
+                            closeOverlay('history-modal');
+                            render();
+                            openModal({ type: 'alert', title: '帶入完成', message: `已將上次數量帶入「${targetVendor}」！` });
+                        }
+                    });
+                }
+            });
+
+            /* =========================================================
+               JSON Backup Export & Restore Import
+               ========================================================= */
+            toolExportJson.addEventListener('click', () => {
+                closeOverlay('tools-modal');
+                const backup = {
+                    app: 'order-helper',
+                    version: 2,
+                    exportedAt: new Date().toISOString(),
+                    orderAppData: appData,
+                    orderAppHistory: historyData,
+                    orderAppPrefs: prefs
+                };
+                const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const d = new Date();
+                const pad = (n) => String(n).padStart(2, '0');
+                const fileName = `order-backup-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.json`;
+
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            });
+
+            toolImportJson.addEventListener('click', () => {
+                if (prefs.locked) return;
+                closeOverlay('tools-modal');
+                jsonFileInput.value = '';
+                jsonFileInput.click();
+            });
+
+            jsonFileInput.addEventListener('change', () => {
+                const file = jsonFileInput.files && jsonFileInput.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const parsed = safeJSONParse(String(reader.result || ''), null);
+                    if (!parsed || typeof parsed !== 'object') {
+                        openModal({ type: 'alert', title: '檔案格式錯誤', message: '無法解析 JSON 檔案，請確認是有效的備份檔。' });
+                        return;
+                    }
+
+                    // Support both v2 full backup and raw orderAppData format
+                    const nextData = normalizeAppData(parsed.orderAppData || parsed);
+                    if (!nextData) {
+                        openModal({ type: 'alert', title: '資料結構無效', message: 'JSON 檔案中找不到有效的廠商與品項資料（vendors）。' });
+                        return;
+                    }
+
+                    const nextHistory = parsed.orderAppHistory !== undefined
+                        ? normalizeHistory(parsed.orderAppHistory)
+                        : null;
+                    const nextPrefs = parsed.orderAppPrefs && typeof parsed.orderAppPrefs === 'object'
+                        ? {
+                            theme: parsed.orderAppPrefs.theme === 'light' ? 'light' : 'dark',
+                            viewMode: parsed.orderAppPrefs.viewMode === 'compact' ? 'compact' : 'card',
+                            locked: Boolean(parsed.orderAppPrefs.locked)
+                        }
+                        : null;
+
+                    const vendorCount = Object.keys(nextData.vendors).length;
+                    const itemCount = Object.values(nextData.vendors).reduce((s, arr) => s + arr.length, 0);
+                    const historyNote = nextHistory !== null ? `、${nextHistory.length} 筆歷史紀錄` : '';
+
+                    openModal({
+                        type: 'confirm',
+                        danger: true,
+                        title: '還原 JSON 備份',
+                        confirmText: '確認覆蓋還原',
+                        message: `驗證成功！檔案內含 ${vendorCount} 個廠商、${itemCount} 個品項${historyNote}。\n\n確定要覆蓋目前所有資料嗎？`,
+                        onConfirm: () => {
+                            appData = nextData;
+                            saveData();
+                            if (nextHistory !== null) {
+                                historyData = nextHistory;
+                                saveHistory();
+                            }
+                            if (nextPrefs !== null) {
+                                prefs = nextPrefs;
+                                savePrefs();
+                                applyTheme();
+                                applyViewMode();
+                            }
+                            searchQuery = '';
+                            searchInput.value = '';
+                            searchClear.classList.remove('is-visible');
+                            filterMode = 'all';
+                            render();
+                            openModal({ type: 'alert', title: '還原成功', message: '備份資料已成功還原！' });
+                        }
+                    });
+                };
+                reader.onerror = () => {
+                    openModal({ type: 'alert', title: '讀取失敗', message: '無法讀取選取的檔案。' });
+                };
+                reader.readAsText(file, 'utf-8');
+            });
+
+            /* =========================================================
+               Initial Boot
+               ========================================================= */
+            applyTheme();
+            applyViewMode();
+            render();
+        })();
     </script>
 </body>
 </html>
